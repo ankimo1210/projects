@@ -96,6 +96,7 @@ impl VectorRiverSolver {
                 diff.iter().map(|d| win_bb * d).collect()
             }
             NodeKind::Chance { .. } => unreachable!("river-only tree has no chance nodes"),
+            NodeKind::NextStreet { .. } => unreachable!("river-only trees have no NextStreet nodes"),
             NodeKind::Action { actor } => {
                 let na = self.tree.nodes[node_id].children.len();
                 let strat = self.node_strategy(node_id, na);
@@ -264,6 +265,7 @@ impl VectorRiverSolver {
                     .collect()
             }
             NodeKind::Chance { .. } => unreachable!("river-only tree has no chance nodes"),
+            NodeKind::NextStreet { .. } => unreachable!("river-only trees have no NextStreet nodes"),
             NodeKind::Action { actor } => {
                 let na = self.tree.nodes[node_id].children.len();
                 if actor == br_player {
@@ -328,6 +330,7 @@ impl VectorRiverSolver {
                     .collect()
             }
             NodeKind::Chance { .. } => unreachable!("river-only tree has no chance nodes"),
+            NodeKind::NextStreet { .. } => unreachable!("river-only trees have no NextStreet nodes"),
             NodeKind::Action { actor } => {
                 let na = self.tree.nodes[node_id].children.len();
                 let mut ev = vec![0.0; N];
