@@ -15,6 +15,7 @@
     "@b737/shared": "workspace:*"
   },
   "devDependencies": {
+    "@b737/flightgear-adapter": "workspace:*",
     "typescript": "^5.7.2",
     "vitest": "^3.0.0"
   }
