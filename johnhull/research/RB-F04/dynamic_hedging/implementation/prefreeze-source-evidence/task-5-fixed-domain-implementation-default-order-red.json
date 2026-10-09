@@ -1,0 +1,13 @@
+{
+  "exit_code": 1,
+  "command": [
+    "/home/WSL_USER/projects/.venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "--confcutdir=/home/WSL_USER/worktrees/johnhull-research-roadmap/johnhull/hullkit",
+    "/home/WSL_USER/worktrees/johnhull-research-roadmap/johnhull/hullkit/tests/test_dynamic_hedging_surfaces.py",
+    "-k",
+    "test_default_unknown_mean_or_bounds"
+  ]
+}

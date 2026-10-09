@@ -1,0 +1,23 @@
+[
+  {
+    "command": [
+      "/home/WSL_USER/projects/.venv/bin/ruff",
+      "check",
+      "/home/WSL_USER/worktrees/johnhull-research-roadmap/deep_hedge_price/src/deep_hedge_price/_dynamic_hedging_replay.py",
+      "/home/WSL_USER/worktrees/johnhull-research-roadmap/deep_hedge_price/tests/test_dynamic_hedging_replay.py"
+    ],
+    "returncode": 0,
+    "output": "All checks passed!\n"
+  },
+  {
+    "command": [
+      "/home/WSL_USER/projects/.venv/bin/ruff",
+      "format",
+      "--check",
+      "/home/WSL_USER/worktrees/johnhull-research-roadmap/deep_hedge_price/src/deep_hedge_price/_dynamic_hedging_replay.py",
+      "/home/WSL_USER/worktrees/johnhull-research-roadmap/deep_hedge_price/tests/test_dynamic_hedging_replay.py"
+    ],
+    "returncode": 0,
+    "output": "2 files already formatted\n"
+  }
+]
