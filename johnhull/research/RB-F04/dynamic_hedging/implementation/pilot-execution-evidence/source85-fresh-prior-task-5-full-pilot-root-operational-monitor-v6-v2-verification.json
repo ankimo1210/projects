@@ -1,0 +1,31 @@
+[
+  {
+    "argv": [
+      "/home/WSL_USER/projects/.venv/bin/ruff",
+      "check",
+      "/home/WSL_USER/worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec/task-5-full-pilot-root-operational-monitor-v6-v2.py",
+      "/home/WSL_USER/worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec/task-5-full-pilot-root-operational-monitor-v6-v2-preflight.py"
+    ],
+    "exit_code": 0,
+    "output": "All checks passed!\n"
+  },
+  {
+    "argv": [
+      "/home/WSL_USER/projects/.venv/bin/ruff",
+      "format",
+      "--check",
+      "/home/WSL_USER/worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec/task-5-full-pilot-root-operational-monitor-v6-v2.py",
+      "/home/WSL_USER/worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec/task-5-full-pilot-root-operational-monitor-v6-v2-preflight.py"
+    ],
+    "exit_code": 0,
+    "output": "2 files already formatted\n"
+  },
+  {
+    "operation": "compile_without_bytecode",
+    "status": "PASS",
+    "files": [
+      "/home/WSL_USER/worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec/task-5-full-pilot-root-operational-monitor-v6-v2.py",
+      "/home/WSL_USER/worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec/task-5-full-pilot-root-operational-monitor-v6-v2-preflight.py"
+    ]
+  }
+]
