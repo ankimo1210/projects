@@ -178,7 +178,7 @@ editorTest("speaker count explanation follows the selected recording", async fun
   if (document.getElementById("editor").innerText.includes(note)) throw Error("前の録音の話者数説明が残っています");
 });
 
-editorTest("proposal import previews, applies selected text and restores original", async function () {
+editorTest("proposal import resumes after reload, skips stale changes and restores original", async function () {
   const get = id => document.getElementById(id);
   async function until(check, message) {
     for (let i = 0; i < 100; i++) {
@@ -188,7 +188,8 @@ editorTest("proposal import previews, applies selected text and restores origina
     throw Error(message);
   }
   const oldApi = window.fetch;
-  const record = {
+  const resumed = JSON.parse(sessionStorage.getItem("partial-review"));
+  const record = resumed?.record || {
     id:"proposal", filename:"記録.wav", created:"2026-11-23", status:"complete",
     language:"ja", channels:"mixed", duration:8, speakers:{s0:"話者A"},
     segments:[
@@ -196,7 +197,7 @@ editorTest("proposal import previews, applies selected text and restores origina
       {id:2, start:5, end:6, speaker:"s0", text:"はい", review:false}
     ]
   };
-  const patches = [];
+  const patches = resumed?.patches || [];
   window.fetch = async (url, options) => {
     if (url === "/api/recordings/proposal") return Response.json(record);
     if (url !== "/api/recordings/proposal/review") return oldApi(url, options);
@@ -205,7 +206,7 @@ editorTest("proposal import previews, applies selected text and restores origina
     for (const change of data.changes) {
       const row = record.segments.find(segment => segment.id === change.id);
       row.recognized_text ??= row.text;
-      row.text = change.text;
+      row.text = change.restore ? row.recognized_text : change.text;
       if (row.text === row.recognized_text) delete row.text_correction;
       else row.text_correction = {reason:change.reason, inferred:change.text.includes("［推定")};
     }
@@ -214,7 +215,7 @@ editorTest("proposal import previews, applies selected text and restores origina
   location.hash = "proposal";
   await until(() => get("title").textContent === "記録.wav", "記録を開けません");
   if (!get("text-review")) throw Error("本文補正の操作画面がありません");
-  if (!get("segments").innerText.includes("認識要確認")) throw Error("認識要確認が表示されません");
+  if (!resumed && !get("segments").innerText.includes("認識要確認")) throw Error("認識要確認が表示されません");
   get("text-review").open = true;
   if (!get("review-json").href.endsWith("/api/recordings/proposal/review")) throw Error("確認用JSONのリンクが違います");
   const change = {id:1, before:"あ", text:"", reason:"雑音と確認"};
@@ -226,30 +227,44 @@ editorTest("proposal import previews, applies selected text and restores origina
     input.files = transfer.files;
     input.dispatchEvent(new Event("change"));
   }
-  load("different", [change]);
-  await until(() => get("proposal-message").textContent.includes("別の録音"), "録音ID違いを検出しません");
-  load("proposal", [{...change, before:"古い内容"}]);
-  await until(() => get("proposal-message").textContent.includes("一致しません"), "古い本文を検出しません");
-  load("proposal", [change, second]);
   const checks = () => get("proposal-preview").querySelectorAll("input[type=checkbox]");
-  await until(() => checks().length === 2, "補正案が表示されません");
-  if (patches.length || !get("apply-proposal").disabled || checks()[0].checked) throw Error("利用者の選択前に採用されます");
-  if (!get("proposal-preview").innerText.includes("雑音と確認") || !get("proposal-preview").innerText.includes("00:00:02")) throw Error("理由または時刻が表示されません");
-  get("proposal-preview").querySelector(".seek").click();
-  if (document.activeElement !== get("attach-file")) throw Error("再生用音声の選択に移動しません");
-  checks()[0].click();
+  if (!resumed) {
+    load("different", [change]);
+    await until(() => get("proposal-message").textContent.includes("別の録音"), "録音ID違いを検出しません");
+    load("proposal", [{...change, before:"古い内容"}, second, {...second, id:3}]);
+    await until(() => checks().length === 3, "古い項目が混ざると残りの補正案を表示できません");
+    if (!checks()[0].disabled || checks()[1].disabled || !checks()[2].disabled ||
+        !get("proposal-preview").innerText.includes("一致しません")) throw Error("古い項目だけが無効になりません");
+    load("proposal", [change, second]);
+    await until(() => checks().length === 2, "補正案が表示されません");
+    if (patches.length || !get("apply-proposal").disabled || checks()[0].checked) throw Error("利用者の選択前に採用されます");
+    if (!get("proposal-preview").innerText.includes("雑音と確認") || !get("proposal-preview").innerText.includes("00:00:02")) throw Error("理由または時刻が表示されません");
+    get("proposal-preview").querySelector(".seek").click();
+    if (document.activeElement !== get("attach-file")) throw Error("再生用音声の選択に移動しません");
+    checks()[0].click();
+    get("apply-proposal").click();
+    await until(() => get("segments").innerText.includes("書き出しから除外") && checks().length === 1, "反映後の除外と残りの案が表示されません");
+    if (patches.length !== 1 || patches[0].changes.length !== 1 || patches[0].changes[0].id !== 1) throw Error("選んでいない案を送信しました");
+    // Keep only the mock server's saved state across a real page reload.
+    sessionStorage.setItem("partial-review", JSON.stringify({record, patches}));
+    history.replaceState(null, "", "#test");
+    location.reload();
+    await new Promise(() => {});
+  }
+  load("proposal", [change, second]);
+  await until(() => checks().length === 2, "再読込後に同じ補正案を取り込めません");
+  if (!checks()[0].disabled || checks()[1].disabled || !get("proposal-preview").innerText.includes("反映済み")) throw Error("反映済みの案が区別されません");
+  checks()[1].click();
   get("apply-proposal").click();
-  await until(() => get("segments").innerText.includes("書き出しから除外") && checks().length === 1, "反映後の除外と残りの案が表示されません");
-  if (patches.length !== 1 || patches[0].changes.length !== 1 || patches[0].changes[0].id !== 1) throw Error("選んでいない案を送信しました");
+  await until(() => get("segments").innerText.includes("推定を含む"), "再取込後に残りの補正を反映できません");
+  if (patches.length !== 2 || patches[1].changes.length !== 1 || patches[1].changes[0].id !== 2) throw Error("反映済みの案を再送しました");
   const original = get("segments").querySelector("details");
   original.open = true;
   if (!original.innerText.includes("あ") || !original.innerText.includes("雑音と確認")) throw Error("元の認識文と根拠を確認できません");
   original.querySelector("button").click();
-  await until(() => !get("segments").querySelector("details"), "復元が反映されません");
-  if (patches[1].changes[0].before !== "" || patches[1].changes[0].text !== "あ") throw Error("復元時の原文が違います");
-  checks()[0].click();
-  get("apply-proposal").click();
-  await until(() => get("segments").innerText.includes("推定を含む"), "採用した推定の印が表示されません");
+  await until(() => !get("segments").querySelector("article").querySelector("details"), "復元が反映されません");
+  const restored = patches[2].changes[0];
+  if (restored.before !== "" || restored.restore !== true || "text" in restored) throw Error("保存済みの元の認識文が復元に使われません");
   get("review-only").click();
   if (get("segments").querySelectorAll("article").length !== 2) throw Error("認識と推定の要確認行を絞り込めません");
   load("proposal", [change]);
