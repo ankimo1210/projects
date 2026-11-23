@@ -31,6 +31,33 @@ uv run --no-sync audio-transcriber serve --model large-v3
 
 作業用音声はジョブ終了時に削除する。結果とモデルはメインチェックアウトの `_data/audio-transcriber/` に保存される。`AUDIO_TRANSCRIBER_DATA` で保存先を指定できる。端末で Ctrl+C を押すとサーバーが終了する。
 
+## 聞き取りを見直す
+
+録音を開いて「本文の補正」から「確認用JSONを書き出す」を押す。話者の重なり、認識の不確かさ、数値などを含む発言と、近くの発言が時刻付きで入る。録音IDは `recording_id`、各発言番号は `items[].segment.id`。
+
+元音声の候補も必要なら、同じ作業環境のCodexまたはWSLから対象発言を再認識する。次の録音IDと発言IDは例。
+
+```bash
+uv run --no-sync audio-transcriber review 0123456789abcdef0123456789abcdef \
+  --audio "./元の録音.m4a" --segment 4 --segment 15 \
+  --model large-v3 --model turbo --variant raw --variant short > 照合候補.json
+```
+
+発言IDを個別指定せず自動で探す場合は、`--start`・`--end` に元録音からの秒数を指定できる。既定の上限は24件で、JSONにその範囲の候補総数と選んだ件数を記録する。`--audio` を指定すると元録音とのSHA-256照合を行う。音声処理条件は前後4秒を加えた `raw`、前後1秒の `short`、軽い雑音低減の `denoise`、ステレオの `left`・`right` から選ぶ。照合済みのコピーと16 kHz PCMは作業領域に一時保存し、音声認識は対象区間だけを行う。
+
+補正案は下の形式で作り、画面から読み込む。前後の発言から補った語は本文中に `［推定 …］` と記し、理由に根拠を書く。`before` には現在の本文をそのまま入れる。不要な発言を丸ごと除外するときは `text` を空文字にする。
+
+```json
+{
+  "recording_id": "0123456789abcdef0123456789abcdef",
+  "changes": [
+    {"id": 4, "before": "イベント契約があります", "text": "いろんな契約があります", "reason": "前後を含む再認識の候補が一致"}
+  ]
+}
+```
+
+案を読み込むと補正前後と理由が表示され、チェックした項目だけが保存される。元の認識文は各発言から開いて戻せる。時刻・話者名は既存の録音の情報を表示し、TXT・SRTには採用した本文が入る。
+
 ## 検証
 
 ```bash
