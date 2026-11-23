@@ -116,10 +116,15 @@ editorTest("upload sends a known speaker count only in mixed mode", async functi
   const get = id => document.getElementById(id);
   const pause = () => new Promise(resolve => setTimeout(resolve, 10));
   const counts = [];
+  let rejectNext = true;
   const api = window.fetch;
   window.fetch = async (url, options) => {
     if (options?.method === "POST") {
       counts.push(new URLSearchParams(url.split("?")[1]).get("speaker_count"));
+      if (rejectNext) {
+        rejectNext = false;
+        return Response.json({detail:"受付に失敗しました"}, {status:409});
+      }
       return Response.json({id:"test"});
     }
     return api(url, options);
@@ -129,6 +134,7 @@ editorTest("upload sends a known speaker count only in mixed mode", async functi
   for (const [mode,value,expected] of [["mixed","3","3"], ["mixed","",null], ["separate","0",null]]) {
     location.hash = "";
     while (get("upload").hidden) await pause();
+    if (count.value !== "") throw Error("次の録音に前の話者数が残っています");
     count.value = value;
     get("channels").value = mode;
     get("channels").dispatchEvent(new Event("change"));
@@ -136,6 +142,11 @@ editorTest("upload sends a known speaker count only in mixed mode", async functi
     const transfer = new DataTransfer();
     transfer.items.add(new File(["audio"], "会議.wav"));
     get("upload-file").files = transfer.files;
+    if (rejectNext) {
+      get("upload-form").requestSubmit();
+      while (get("notice").hidden) await pause();
+      if (counts.shift() !== "3" || count.value !== "3") throw Error("受付失敗後に話者数が失われました");
+    }
     get("upload-form").requestSubmit();
     while (!counts.length) await pause();
     if (counts.shift() !== expected) throw Error("指定した話者数が送信内容と一致しません");
