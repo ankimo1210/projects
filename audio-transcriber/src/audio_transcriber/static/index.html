@@ -50,6 +50,16 @@
           <p id="audio-note" class="hint" role="status"></p><audio id="player" controls preload="metadata"></audio>
         </div>
         <details id="names" class="names card"><summary>話者名を編集</summary><div id="name-list"></div></details>
+        <details id="text-review" class="names card">
+          <summary>本文の補正</summary>
+          <p class="hint">要確認の発言と前後の会話をJSONで書き出せます。補正案を読み込み、反映する発言を選んでください。</p>
+          <div class="proposal-tools"><a id="review-json" download>確認用JSONを書き出す</a>
+            <label class="attach">補正案JSONを選択<input id="proposal-file" class="cover-input" type="file" accept=".json,application/json" aria-label="補正案JSONを選択"></label>
+          </div>
+          <p id="proposal-message" role="status"></p>
+          <div id="proposal-preview"></div>
+          <button id="apply-proposal" type="button" class="primary" hidden disabled>選択した補正を反映</button>
+        </details>
         <div class="transcript-head"><h2>発言</h2><div class="exports" aria-label="書き出し"><a id="txt" download>TXTを書き出す</a><a id="srt" download>SRTを書き出す</a></div></div>
         <div class="section-line transcript-tools"><span id="count"></span><label class="check"><input id="review-only" type="checkbox">要確認のみ</label></div>
         <div id="segments"></div>

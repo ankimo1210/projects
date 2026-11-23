@@ -9,12 +9,13 @@ from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 from starlette.requests import ClientDisconnect
 
 from .jobs import Jobs, read_json, write_json
+from .review import ReviewConflictError, ReviewPatch, apply_text_changes, review_bundle
 
 STATIC = Path(__file__).with_name("static")
 
@@ -198,12 +199,36 @@ def create_app(data: Path, model: str, device: str):
             raise HTTPException(422, "変更内容を指定してください。")
         return save_edit(key, item)
 
+    @app.get("/api/recordings/{key}/review")
+    async def download_review(key: str):
+        item = completed(key)
+        record = jobs.items[key] | item
+        filename = quote(f"{Path(record['filename']).stem}-review.json", safe="")
+        return JSONResponse(
+            review_bundle(record),
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
+        )
+
+    @app.patch("/api/recordings/{key}/review")
+    async def apply_review(key: str, patch: ReviewPatch):
+        item = completed(key)
+        if patch.recording_id != key:
+            raise HTTPException(409, "別の録音用の補正案です。")
+        try:
+            apply_text_changes(item, patch.changes)
+        except ReviewConflictError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return save_edit(key, item)
+
     @app.get("/api/recordings/{key}/export/{kind}")
     async def export(key: str, kind: Literal["txt", "srt"]):
         item = completed(key)
         lines = []
         subtitle = kind == "srt"
-        for n, seg in enumerate(item["segments"], 1):
+        visible = (seg for seg in item["segments"] if seg["text"].strip())
+        for n, seg in enumerate(visible, 1):
             start = timestamp(seg["start"], subtitle)
             name = item["speakers"][seg["speaker"]]
             if subtitle:
