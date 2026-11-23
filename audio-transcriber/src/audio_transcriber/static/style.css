@@ -71,6 +71,18 @@ progress {width:100%;accent-color:var(--teal);height:12px;margin:16px 0 8px}
 #player {width:100%;height:40px;display:block}
 .names {margin-top:10px;padding:12px 21px}
 .names summary {cursor:pointer;font-weight:650}
+#text-review > .hint {margin:10px 0}
+.proposal-tools {display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center}
+.proposal-tools strong,.proposal-tools a,.original-text {font-size:.86rem}
+#proposal-message {color:var(--soft);font-size:.9rem;margin-top:8px}
+#proposal-preview {max-height:50vh;overflow:auto}
+.proposal-row {padding:14px 4px;border-bottom:1px solid var(--line)}
+.proposal-row dl {display:grid;grid-template-columns:3.5rem 1fr;gap:4px 10px;margin:8px 0 0}
+.proposal-row dt {color:var(--soft);font-size:.86rem}
+.proposal-row dd {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#apply-proposal,.original-text {margin-top:10px}
+.original-text summary {cursor:pointer;color:var(--teal)}
+.original-text button {font-size:.82rem;margin-top:6px}
 #name-list {margin:11px 0 5px;display:grid;gap:8px}
 #name-list form {display:flex;align-items:center;gap:.65rem}
 #name-list input {max-width:24rem}

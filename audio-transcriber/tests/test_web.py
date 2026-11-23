@@ -259,3 +259,55 @@ def test_committed_result_survives_failed_completion_metadata_and_restart(tmp_pa
         assert restored["status"] == "complete" and restored["duration"] == 1
         assert "error" not in restored
         assert client.get(url + "/export/srt").status_code == 200
+
+
+def test_review_download_and_atomic_patch_reject_wrong_or_stale_proposals(tmp_path):
+    url = archive(tmp_path)
+    key = url.rsplit("/", 1)[1]
+    changes = [
+        {"id": 1, "before": "Hello.", "text": "Hello!", "reason": "原音を確認"},
+        {"id": 2, "before": "旧本文", "text": "再見", "reason": "原音を確認"},
+    ]
+    with server(tmp_path) as client:
+        download = client.get(url + "/review")
+        assert download.status_code == 200
+        assert "attachment" in download.headers["Content-Disposition"]
+        bundle = download.json()
+        assert bundle["recording_id"] == key
+        assert bundle["items"][0]["segment"]["id"] == 1
+        for recording_id in (uuid4().hex, key):
+            response = client.patch(
+                url + "/review", json={"recording_id": recording_id, "changes": changes}
+            )
+            assert response.status_code == 409
+        assert client.get(url).json()["segments"][0]["text"] == "Hello."
+        assert client.get("/api/recordings/missing/review").status_code == 404
+        assert (
+            client.patch(
+                url + "/review",
+                json={"recording_id": key, "changes": [{**changes[0], "reason": ""}]},
+            ).status_code
+            == 422
+        )
+
+
+def test_review_exclusions_reindex_exports_and_restore_original_after_restart(tmp_path):
+    url = archive(tmp_path)
+    key = url.rsplit("/", 1)[1]
+    drop = {"id": 1, "before": "Hello.", "text": "", "reason": "無音区間の誤認識"}
+    with server(tmp_path) as client:
+        response = client.patch(url + "/review", json={"recording_id": key, "changes": [drop]})
+        assert response.status_code == 200
+        first = response.json()["segments"][0]
+        assert first["text"] == "" and first["recognized_text"] == "Hello."
+        assert first["speaker"] == "s0" and first["start"] == 2
+        srt = client.get(url + "/export/srt").text
+        assert srt.startswith("1\n01:59:59,125") and "Hello." not in srt
+        txt = client.get(url + "/export/txt").text
+        assert len(txt.splitlines()) == 1 and "再見。" in txt
+    with server(tmp_path) as client:
+        restore = {**drop, "before": "", "text": "Hello.", "reason": "元の認識文に戻す"}
+        response = client.patch(url + "/review", json={"recording_id": key, "changes": [restore]})
+        first = response.json()["segments"][0]
+        assert first["id"] == 1 and first["text"] == "Hello." and "text_correction" not in first
+        assert "2\n01:59:59,125" in client.get(url + "/export/srt").text

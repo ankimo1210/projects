@@ -14,6 +14,8 @@ let editing = null;
 let attachVersion = 0;
 const nameFields = new Map();
 let pendingSave = Promise.resolve();
+let proposal = null;
+let proposalRead = 0;
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -102,6 +104,12 @@ async function loadRoute() {
   notice();
   $("review-only").checked = false;
   $("names").open = false;
+  ++proposalRead;
+  proposal = null;
+  $("text-review").open = false;
+  $("proposal-file").value = "";
+  $("proposal-message").textContent = "";
+  renderProposal();
   page = 0;
   if (!id) {
     show("upload");
@@ -214,6 +222,7 @@ function renderEditor() {
     current.speaker_count ? "話者数の指定 " + current.speaker_count + "人" : null].filter(Boolean).join("　／　");
   if (current.speaker_count_note) $("meta").append(node("br"), node("span", current.speaker_count_note));
   for (const kind of ["txt", "srt"]) $(kind).href = "/api/recordings/" + current.id + "/export/" + kind;
+  $("review-json").href = "/api/recordings/" + current.id + "/review";
   const entries = Object.entries(current.speakers);
   $("names").hidden = !entries.length;
   for (const [id,name] of entries) {
@@ -223,9 +232,51 @@ function renderEditor() {
   renderSegments();
 }
 
+function seekButton(seg) {
+  const stamp = timecode(seg.start);
+  const seek = node("button", "▷ " + stamp, "seek");
+  seek.setAttribute("aria-label", stamp + "から再生");
+  seek.onclick = async () => {
+    if (!playerUrl) {
+      $("audio-note").textContent = "発言を聴くには、元の録音を選択してください。";
+      $("attach-file").focus();
+      return;
+    }
+    try {
+      $("player").currentTime = seg.start;
+      await $("player").play();
+    } catch { notice("録音を再生できません。ブラウザーがこの音声形式を再生できるか確認してください。"); }
+  };
+  return seek;
+}
+
+function recognitionUncertain(seg) {
+  return seg.recognition_uncertain && !seg.text_correction;
+}
+
+function originalText(seg) {
+  const details = node("details", undefined, "original-text");
+  details.append(node("summary", "元の認識文"), node("p", seg.recognized_text),
+    node("p", "補正理由　" + seg.text_correction.reason, "hint"));
+  const restore = node("button", "元の認識文に戻す");
+  restore.onclick = async () => {
+    restore.disabled = true;
+    const version = routeVersion;
+    try {
+      const change = {id:seg.id, before:seg.text, text:seg.recognized_text, reason:"元の認識文に戻す"};
+      if (await patch("review", {recording_id:current.id, changes:[change]})) {
+        $("feedback").textContent = "元の認識文に戻しました。";
+      }
+    } catch (error) { if (version === routeVersion) notice(error.message); }
+    finally { restore.disabled = false; }
+  };
+  details.append(restore);
+  return details;
+}
+
 function renderSegments() {
   const all = current.segments;
-  const needsReview = all.filter(s => s.review);
+  const needsReview = all.filter(s => s.review || recognitionUncertain(s) || s.text_correction?.inferred);
   const rows = $("review-only").checked ? needsReview : all;
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   page = Math.min(page, pages - 1);
@@ -237,28 +288,18 @@ function renderSegments() {
   const elements = rows.slice(page * pageSize, (page + 1) * pageSize).map(seg => {
     const row = node("article", undefined, "segment");
     const stamp = timecode(seg.start);
-    const seek = node("button", "▷ " + stamp, "seek");
-    seek.setAttribute("aria-label", stamp + "から再生");
-    seek.onclick = async () => {
-      if (!playerUrl) {
-        $("audio-note").textContent = "発言を聴くには、元の録音を選択してください。";
-        $("attach-file").focus();
-        return;
-      }
-      try {
-        $("player").currentTime = seg.start;
-        await $("player").play();
-      } catch { notice("録音を再生できません。ブラウザーがこの音声形式を再生できるか確認してください。"); }
-    };
     const words = node("div", undefined, "words");
     words.append(node("strong", current.speakers[seg.speaker]));
-    if (seg.review) words.append(node("span", "要確認", "badge"));
-    words.append(node("p", seg.text));
+    if (seg.review) words.append(node("span", "話者要確認", "badge"));
+    if (recognitionUncertain(seg)) words.append(node("span", "認識要確認", "badge"));
+    if (seg.text_correction?.inferred) words.append(node("span", "推定を含む", "badge"));
+    words.append(seg.text ? node("p", seg.text) : node("p", "書き出しから除外", "hint"));
+    if (seg.text_correction) words.append(originalText(seg));
     const edit = node("button", "訂正", "edit-segment");
     edit.setAttribute("aria-label", stamp + "の話者を訂正");
     edit.dataset.segment = seg.id;
     edit.onclick = () => openEdit(seg);
-    row.append(seek, words, edit);
+    row.append(seekButton(seg), words, edit);
     return row;
   });
   if (!elements.length) {
@@ -266,6 +307,119 @@ function renderSegments() {
   }
   $("segments").replaceChildren(...elements);
 }
+
+function checkProposalTexts(changes) {
+  const segments = new Map(current.segments.map(seg => [seg.id, seg]));
+  for (const change of changes) {
+    if (segments.get(change.id)?.text !== change.before) {
+      throw Error("発言ID " + change.id + " の現在の本文が補正案と一致しません。新しい本文で案を作り直してください。");
+    }
+  }
+}
+
+function parseProposal(raw) {
+  if (!raw || typeof raw.recording_id !== "string" || !Array.isArray(raw.changes) || !raw.changes.length ||
+      Object.keys(raw).some(key => !["recording_id", "changes"].includes(key))) {
+    throw Error("録音IDと補正案を含むJSONを選んでください。");
+  }
+  if (raw.recording_id !== current.id) throw Error("別の録音用の補正案です。");
+  const ids = new Set();
+  const changes = raw.changes.map(change => {
+    if (!change || !Number.isSafeInteger(change.id) || change.id < 1 ||
+        !["before", "text", "reason"].every(key => typeof change[key] === "string") ||
+        Object.keys(change).some(key => !["id", "before", "text", "reason"].includes(key))) {
+      throw Error("発言ID、補正前後の本文、理由を確認してください。");
+    }
+    if (ids.has(change.id)) throw Error("発言ID " + change.id + " の補正が重複しています。");
+    ids.add(change.id);
+    if (!change.reason.trim() || [...change.reason].length > 800 || [...change.text].length > 6000 ||
+        /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(change.text + change.reason)) {
+      throw Error("発言ID " + change.id + " の本文と理由は1行で記入してください。本文は6000字、理由は1～800字です。");
+    }
+    return {...change, text:change.text.trim(), reason:change.reason.trim()};
+  });
+  checkProposalTexts(changes);
+  return {changes, selected:new Set(), saving:false};
+}
+
+function renderProposal() {
+  const state = proposal;
+  const apply = $("apply-proposal");
+  const available = Boolean(state?.changes.length);
+  apply.hidden = !available;
+  apply.disabled = !available || state.saving || !state.selected.size;
+  $("proposal-file").disabled = Boolean(state?.saving);
+  const preview = $("proposal-preview");
+  preview.replaceChildren();
+  if (!available) return;
+  const segments = new Map(current.segments.map(seg => [seg.id, seg]));
+  const elements = state.changes.map(change => {
+    const seg = segments.get(change.id);
+    const row = node("article", undefined, "proposal-row");
+    const header = node("div", undefined, "proposal-tools");
+    const label = node("label", undefined, "check");
+    const check = node("input");
+    check.type = "checkbox";
+    check.checked = state.selected.has(change.id);
+    check.disabled = state.saving;
+    check.onchange = () => {
+      if (check.checked) state.selected.add(change.id);
+      else state.selected.delete(change.id);
+      apply.disabled = !state.selected.size;
+    };
+    label.append(check, "この補正を反映");
+    header.append(seekButton(seg), node("strong", current.speakers[seg.speaker]), label);
+    const words = node("dl");
+    for (const [title, text] of [["現在", change.before], ["補正案", change.text], ["理由", change.reason]]) {
+      words.append(node("dt", title), node("dd", text || "書き出しから除外"));
+    }
+    row.append(header, words);
+    return row;
+  });
+  preview.replaceChildren(...elements);
+}
+
+$("proposal-file").onchange = async () => {
+  const file = $("proposal-file").files[0];
+  const read = ++proposalRead;
+  proposal = null;
+  renderProposal();
+  $("proposal-message").textContent = "";
+  if (!file || !current) return;
+  try {
+    const text = await file.text();
+    if (read !== proposalRead) return;
+    proposal = parseProposal(JSON.parse(text.replace(/^\uFEFF/, "")));
+    $("proposal-message").textContent = proposal.changes.length + "件の補正案を読み込みました。";
+    renderProposal();
+  } catch (error) {
+    if (read !== proposalRead) return;
+    $("proposal-message").textContent = error instanceof SyntaxError ? "補正案のJSON形式を確認してください。" : error.message;
+  } finally {
+    if (read === proposalRead) $("proposal-file").value = "";
+  }
+};
+
+$("apply-proposal").onclick = async () => {
+  const state = proposal;
+  if (!state || state.saving || !state.selected.size) return;
+  const changes = state.changes.filter(change => state.selected.has(change.id));
+  state.saving = true;
+  renderProposal();
+  try {
+    checkProposalTexts(changes);
+    if (await patch("review", {recording_id:current.id, changes})) {
+      state.changes = state.changes.filter(change => !state.selected.has(change.id));
+      state.selected.clear();
+      $("proposal-message").textContent = changes.length + "件の補正を反映しました。";
+    }
+  } catch (error) {
+    if (state === proposal) $("proposal-message").textContent = error.message;
+  } finally {
+    state.saving = false;
+    if (state === proposal) renderProposal();
+  }
+};
 
 function patch(path, changes) {
   const id = current.id;
