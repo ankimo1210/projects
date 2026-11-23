@@ -160,6 +160,7 @@ async function submit(event) {
     const item = await api("/api/recordings?" + params, {method:"POST", body:file});
     lastAudio = {id:item.id, file};
     $("upload-file").value = "";
+    $("speaker-count").value = "";
     $("file-name").textContent = "ファイルを選択";
     location.hash = item.id;
   } catch (error) { notice(error.message); }
