@@ -1,0 +1,111 @@
+// Run with Node 22+ and CHROME_BIN set to a Chromium executable.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const {spawnSync} = require("node:child_process");
+const {pathToFileURL} = require("node:url");
+const test = require("node:test");
+
+// This fixture delays *delivery* after recording a PATCH. A second request can
+// therefore return a newer snapshot to the real editor ahead of the first one.
+function fixture() {
+  const item = {
+    id:"test", filename:"会議.wav", created:"2026-11-23", status:"complete",
+    language:"ja", channels:"mixed", duration:4, speakers:{s0:"話者A", s1:"話者B"},
+    segments:[{id:1, start:0, end:1, speaker:"s0", text:"会議", review:true}]
+  };
+  window.held = false;
+  window.pendingReplies = [];
+  window.patchCalls = 0;
+  window.fetch = async (url, options = {}) => {
+    if (url === "/api/recordings") return Response.json([item]);
+    if (options.method !== "PATCH") return Response.json(item);
+    patchCalls++;
+    const body = JSON.parse(options.body);
+    if (url.endsWith("segments/1")) Object.assign(item.segments[0], body);
+    else item.speakers[url.split("/").pop()] = body.name.trim();
+    const snapshot = Response.json(item);
+    if (held) {
+      held = false;
+      await new Promise(resolve => pendingReplies.push(resolve));
+    }
+    return snapshot;
+  };
+}
+
+async function exercise() {
+  const get = id => document.getElementById(id);
+  const pause = () => new Promise(resolve => setTimeout(resolve, 10));
+  async function until(test, message) {
+    for (let i = 0; i < 100; i++) {
+      if (test()) return;
+      await pause();
+    }
+    throw Error(message);
+  }
+  function check(condition, message) { if (!condition) throw Error(message); }
+  const names = () => [...get("name-list").querySelectorAll("input")];
+  function type(field, text) {
+    field.focus();
+    field.value = text;
+    field.dispatchEvent(new Event("input", {bubbles:true}));
+  }
+  function save(field) { field.form.requestSubmit(); }
+
+  await until(() => names().length === 2, "録音を開けません");
+  get("names").open = true;
+  type(names()[0], "佐藤");
+  type(names()[1], "李（入力中）");
+  held = true;
+  save(names()[0]);
+  await until(() => pendingReplies.length, "保存応答を保留できません");
+  type(names()[0], "佐藤 洋子");
+  type(names()[1], "李 明");
+  pendingReplies.shift()();
+  await until(() => get("segments").innerText.includes("佐藤"), "保存結果が発言に反映されません");
+  check(names()[0].value === "佐藤 洋子" && names()[1].value === "李 明", "応答処理が入力中の話者名を消しました");
+  check(document.activeElement === names()[1], "別の話者の保存応答で入力フォーカスが移りました");
+
+  get("segments").querySelector("button.edit-segment").click();
+  get("assign").value = "s1";
+  get("review").checked = false;
+  get("edit-form").requestSubmit();
+  await until(() => !get("edit-dialog").open, "発言の訂正が完了しません");
+  check(names()[0].value === "佐藤 洋子" && names()[1].value === "李 明", "発言の訂正が入力中の話者名を消しました");
+
+  held = true;
+  save(names()[0]);
+  await until(() => pendingReplies.length, "2件目の保存応答を保留できません");
+  save(names()[1]);
+  await pause();
+  check(patchCalls === 3, "先行応答の到着前に後続の保存が送信されました");
+  pendingReplies.shift()();
+  await until(() => get("segments").innerText.includes("李 明"), "後続の最新の変更が反映されません");
+  check(names()[0].value === "佐藤 洋子" && names()[1].value === "李 明", "新しい保存結果に古い画面状態が表示されました");
+}
+
+test("unsubmitted names and the latest saved snapshot survive delayed editor updates", {
+  skip: !process.env.CHROME_BIN && "set CHROME_BIN to a Chromium executable"
+}, t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "transcript-editor-test-"));
+  t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
+  const dir = path.resolve(__dirname, "../src/audio_transcriber/static");
+  fs.copyFileSync(path.join(dir, "app.js"), path.join(tmp, "app.js"));
+  fs.copyFileSync(path.join(dir, "style.css"), path.join(tmp, "style.css"));
+  let html = fs.readFileSync(path.join(dir, "index.html"), "utf8")
+    .replaceAll("/static/", "./")
+    .replace("<script defer", "<script>(" + fixture.toString() + ")()</script><script defer");
+  const run = "addEventListener('DOMContentLoaded', async () => {try {await (" + exercise.toString()
+    + ")(); document.body.dataset.result='pass'} catch(e) {document.body.dataset.result=e.message}})";
+  html = html.replace("</body>", "<script>" + run + "</script></body>");
+  const index = path.join(tmp, "index.html");
+  fs.writeFileSync(index, html);
+  const browser = spawnSync(process.env.CHROME_BIN, [
+    "--headless=new", "--no-first-run", "--disable-background-networking", "--disable-gpu",
+    "--virtual-time-budget=4000", "--dump-dom", pathToFileURL(index).href + "#test"
+  ], {encoding:"utf8", timeout:20000, windowsHide:true});
+  assert.ifError(browser.error);
+  assert.equal(browser.status, 0, browser.stderr);
+  assert.equal(browser.stdout.match(/<body[^>]* data-result="([^"]*)"/)?.[1], "pass");
+});
