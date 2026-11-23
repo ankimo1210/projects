@@ -254,15 +254,19 @@ def _recognize(model, clip, language):
         vad_parameters={"min_speech_duration_ms": 80, "speech_pad_ms": 250},
     )
     for segment in segments:
+        weak_segment = segment.avg_logprob < -1.0 or segment.no_speech_prob >= 0.6
         if segment.words:
-            yield [(w.start, w.end, w.word) for w in segment.words]
+            yield [
+                (w.start, w.end, w.word, weak_segment or w.probability < 0.4) for w in segment.words
+            ]
         elif segment.text.strip():
-            yield [(segment.start, segment.end, segment.text)]
+            yield [(segment.start, segment.end, segment.text, weak_segment)]
 
 
 def _assign(words, turns):
     rows = []
-    for start, end, text in words:
+    for word in words:
+        start, end, text = word[:3]
         overlaps = defaultdict(float)
         clipped = []
         simultaneous = False
@@ -290,6 +294,8 @@ def _assign(words, turns):
             rows[-1]["review"] |= review
         else:
             rows.append(dict(start=start, end=end, speaker=speaker, text=text, review=review))
+        if len(word) > 3 and word[3]:
+            rows[-1]["recognition_uncertain"] = True
     for row in rows:
         row["text"] = row["text"].strip()
     return [r for r in rows if r["text"]]
@@ -378,7 +384,8 @@ def _reconcile_cut(previous, current, cut, context=0.25):
     def candidates(groups):
         found = []
         for i, group in enumerate(groups):
-            for j, (start, end, text) in enumerate(group):
+            for j, word in enumerate(group):
+                start, end, text = word[:3]
                 if end > cut - context and start < cut + context:
                     token = "".join(c for c in text.casefold() if c.isalnum()) or text.strip()
                     found.append(((i, j), start, end, token))
@@ -447,12 +454,13 @@ def _transcribe(samples, ranges, turns, language, asr, progress):
             current = []
             for words in _recognize(asr, clip, language):
                 group = []
-                for begin, finish, text in words:
+                for word in words:
+                    begin, finish = word[:2]
                     a = min(hi, max(lo, lo + round(begin * RATE)))
                     b = min(hi, max(a, lo + round(finish * RATE)))
                     if a == b:
                         a, b = max(lo, a - RATE // 100), min(hi, b + RATE // 100)
-                    group.append((a / RATE, b / RATE, text))
+                    group.append((a / RATE, b / RATE, *word[2:]))
                 current.append(group)
             _reconcile_cut(previous, current, left / RATE, context / RATE)
             emit(previous)

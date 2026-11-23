@@ -1,6 +1,7 @@
 """Command-line entry point for preparing weights and opening the local server."""
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -52,6 +53,40 @@ def cuda_libraries() -> None:
         )
 
 
+def _review(args, data):
+    from .jobs import read_json, valid_id
+    from .review import review_bundle
+
+    if not valid_id(args.recording_id):
+        raise ValueError("録音IDを確認してください。")
+    folder = data / "recordings" / args.recording_id
+    if folder.is_symlink() or not (folder / "metadata.json").is_file():
+        raise ValueError("録音が見つかりません。")
+    metadata = read_json(folder / "metadata.json")
+    if metadata.get("id") != args.recording_id or metadata.get("status") != "complete":
+        raise ValueError("文字起こしが完了した録音を指定してください。")
+    if not args.audio and (args.variant or args.model):
+        raise ValueError("再認識の条件を指定する場合は --audio で元の録音を指定してください。")
+    recording = read_json(folder / "result.json") | metadata
+    limit = 24 if args.limit is None and not args.segment else args.limit
+    bundle = review_bundle(
+        recording, segment_ids=args.segment, start=args.start, end=args.end, limit=limit
+    )
+    if args.audio:
+        from .review_audio import add_alternatives
+
+        models = args.model or [bundle["model"]]
+        if any(name not in MODELS for name in models):
+            raise ValueError("再認識するモデルを --model で指定してください。")
+        add_alternatives(
+            bundle, args.audio, data / "models", models, args.variant or ["raw"], args.device
+        )
+    else:
+        for item in bundle["items"]:
+            item["alternatives"] = []
+    return bundle
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="録音を話者ごとに文字起こしします。")
     cmd = parser.add_subparsers(dest="command", required=True)
@@ -61,10 +96,37 @@ def main() -> None:
     serve.add_argument("--model", choices=MODELS, default=DEFAULT_MODEL)
     serve.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
+    review = cmd.add_parser("review", help="発言と前後の文脈、元録音を使った再認識候補をJSONで表示")
+    review.add_argument("recording_id", metavar="RECORDING_ID")
+    review.add_argument("--audio", type=Path, help="再認識する元の録音")
+    review.add_argument(
+        "--segment", type=int, action="append", metavar="ID", help="対象の発言ID（複数指定可）"
+    )
+    review.add_argument("--start", type=float, metavar="SECONDS")
+    review.add_argument("--end", type=float, metavar="SECONDS")
+    review.add_argument("--limit", type=int, metavar="N", help="候補件数（自動抽出の既定は24件）")
+    review.add_argument(
+        "--model", choices=MODELS, action="append", help="再認識モデル（複数指定可）"
+    )
+    review.add_argument(
+        "--variant",
+        choices=("raw", "short", "denoise", "left", "right"),
+        action="append",
+        help="音声処理条件（複数指定可）",
+    )
+    review.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     args = parser.parse_args()
     data = data_root()
     if args.command == "setup":
         setup(data / "models", args.model or [DEFAULT_MODEL])
+        return
+    if args.command == "review":
+        if args.audio and args.device != "cpu":
+            cuda_libraries()
+        try:
+            print(json.dumps(_review(args, data), ensure_ascii=False, allow_nan=False))
+        except (OSError, ValueError, RuntimeError) as exc:
+            parser.error(str(exc))
         return
     if args.device != "cpu":
         cuda_libraries()
