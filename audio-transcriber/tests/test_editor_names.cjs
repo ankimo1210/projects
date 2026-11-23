@@ -153,3 +153,27 @@ editorTest("upload sends a known speaker count only in mixed mode", async functi
     while (get("editor").hidden) await pause();
   }
 });
+
+editorTest("speaker count explanation follows the selected recording", async function () {
+  const note = "指定は3人でしたが、短い録音から確認できた話者は2人です。";
+  const api = window.fetch;
+  window.fetch = async (url, options) => {
+    const response = await api(url, options);
+    if (!url.endsWith("/short")) return response;
+    const record = await response.json();
+    return Response.json({...record, id:"short", filename:"短い録音.wav", speaker_count:3, speaker_count_note:note});
+  };
+  async function waitForTitle(title) {
+    for (let i = 0; i < 100; i++) {
+      if (document.getElementById("title").textContent === title) return;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    throw Error("録音を切り替えられません");
+  }
+  location.hash = "short";
+  await waitForTitle("短い録音.wav");
+  if (!document.getElementById("editor").innerText.includes(note)) throw Error("話者数の説明が表示されません");
+  location.hash = "test";
+  await waitForTitle("会議.wav");
+  if (document.getElementById("editor").innerText.includes(note)) throw Error("前の録音の話者数説明が残っています");
+});
