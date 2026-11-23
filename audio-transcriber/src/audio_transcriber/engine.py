@@ -318,14 +318,53 @@ def _windows(samples, start, end, turns):
         first = last
 
 
-def _reconcile_cut(previous, current, cut):
-    """Resolve competing transcriptions in the 250 ms of context on either side."""
+def _fixed_language_ranges(ranges):
+    """Restore short pauses from the original audio so ASR can hear consecutive turns."""
+    merged = []
+    for start, end in ranges:
+        if merged and start - merged[-1][1] <= 3 * RATE:
+            merged[-1] = (merged[-1][0], end)
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _fixed_language_windows(samples, start, end):
+    frame = RATE // 50
+    while end - start > 28 * RATE:
+        lo = start + 20 * RATE
+        hi = min(start + 28 * RATE, end - 4 * RATE)
+        audio = samples[lo : lo + (hi - lo) // frame * frame].astype(np.float32)
+        power = np.mean(audio.reshape(-1, frame) ** 2, axis=1)
+        # A faint participant can sit well below the absolute silence threshold.
+        # Compare against the local noise floor before treating a pause as a cut.
+        quiet_power = min(65**2, 1 + 2 * float(np.quantile(power, 0.1)))
+        edges = np.flatnonzero(np.diff(power < quiet_power, prepend=False, append=False))
+        pauses = [(a, b) for a, b in zip(edges[::2], edges[1::2], strict=True) if b - a >= 5]
+        target = 4 * RATE // frame  # 24 seconds relative to the beginning of this window
+        if pauses:
+            a, b = min(pauses, key=lambda p: (p[0] - p[1], abs(sum(p) / 2 - target)))
+            index = (int(a) + int(b)) // 2
+        else:
+            # With no clear pause, minimize 100 ms energy. The two ASR passes
+            # share acoustic context so a word spanning this point remains audible.
+            energy = np.convolve(power, np.ones(5), mode="valid")
+            low = np.flatnonzero(energy == energy.min()) + 2
+            index = int(low[np.argmin(abs(low - target))])
+        cut = lo + index * frame
+        yield start, cut
+        start = cut
+    yield start, end
+
+
+def _reconcile_cut(previous, current, cut, context=0.25):
+    """Resolve competing transcriptions in the context shared across the cut."""
 
     def candidates(groups):
         found = []
         for i, group in enumerate(groups):
             for j, (start, end, text) in enumerate(group):
-                if end > cut - 0.25 and start < cut + 0.25:
+                if end > cut - context and start < cut + context:
                     token = "".join(c for c in text.casefold() if c.isalnum()) or text.strip()
                     found.append(((i, j), start, end, token))
         return found
@@ -376,10 +415,19 @@ def _transcribe(samples, ranges, turns, language, asr, progress):
                 nearby = relevant(round(group[0][0] * RATE), round(group[-1][1] * RATE))
                 rows.extend(_assign(group, nearby))
 
+    fixed_language = language != "auto"
+    context = RATE // 2 if fixed_language else RATE // 4
+    if fixed_language:
+        ranges = _fixed_language_ranges(ranges)
     for start, end in ranges:
         previous = []
-        for left, right in _windows(samples, start, end, relevant(start, end)):
-            lo, hi = max(start, left - RATE // 4), min(end, right + RATE // 4)
+        windows = (
+            _fixed_language_windows(samples, start, end)
+            if fixed_language
+            else _windows(samples, start, end, relevant(start, end))
+        )
+        for left, right in windows:
+            lo, hi = max(start, left - context), min(end, right + context)
             clip = _float_audio(samples[lo:hi])
             current = []
             for words in _recognize(asr, clip, language):
@@ -391,7 +439,7 @@ def _transcribe(samples, ranges, turns, language, asr, progress):
                         a, b = max(lo, a - RATE // 100), min(hi, b + RATE // 100)
                     group.append((a / RATE, b / RATE, text))
                 current.append(group)
-            _reconcile_cut(previous, current, left / RATE)
+            _reconcile_cut(previous, current, left / RATE, context / RATE)
             emit(previous)
             previous = current
             progress(right / len(samples))

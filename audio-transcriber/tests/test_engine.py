@@ -305,3 +305,63 @@ def test_invalid_mixed_speaker_count_is_rejected(tmp_path, count):
             "cpu",
             speaker_count=count,
         )
+
+
+def test_fixed_language_shares_asr_context_across_short_turns_and_pauses(monkeypatch):
+    samples = np.zeros(48 * engine.RATE, dtype=np.int16)
+    turns = []
+    for i in range(20):
+        start = 6400 + i * 38400
+        end = start + 14400
+        samples[start:end] = 1000 + i
+        turns.append(engine.Turn(start / engine.RATE, end / engine.RATE, f"s{i % 2}"))
+    clip_lengths = []
+
+    def recognize(_asr, clip, language):
+        assert language == "ja"
+        clip_lengths.append(len(clip) / engine.RATE)
+        for amplitude in sorted(np.unique(clip[clip != 0])):
+            frames = np.flatnonzero(clip == amplitude)
+            yield [
+                (
+                    frames[0] / engine.RATE,
+                    (frames[-1] + 1) / engine.RATE,
+                    str(round(amplitude * 32768)),
+                )
+            ]
+
+    monkeypatch.setattr(engine, "_recognize", recognize)
+    rows = engine._transcribe(
+        samples, engine._active_ranges(samples), turns, "ja", None, lambda _: None
+    )
+    assert len(clip_lengths) == 2
+    assert all(16 <= length <= 29 for length in clip_lengths)
+    assert [(r["text"], r["start"], r["end"], r["speaker"]) for r in rows] == [
+        (str(1000 + i), t.start, t.end, t.speaker) for i, t in enumerate(turns)
+    ]
+
+
+def test_fixed_language_prefers_quiet_near_cap_and_skips_distant_silence(monkeypatch):
+    samples = np.full(123 * engine.RATE, 1000, dtype=np.int16)
+    samples[25 * engine.RATE : 26 * engine.RATE] = 0
+    samples[40 * engine.RATE : 120 * engine.RATE] = 0
+    slices = []
+
+    def recognize(_asr, clip, _language):
+        slices.append(clip)
+        return []
+
+    monkeypatch.setattr(engine, "_recognize", recognize)
+    engine._transcribe(samples, engine._active_ranges(samples), [], "zh", None, lambda _: None)
+    assert len(slices) == 3
+    # The first cut sits inside the second of genuine silence with real context.
+    assert 25 < len(slices[0]) / engine.RATE <= 26.5
+    assert sum(map(len, slices)) < 47 * engine.RATE
+
+
+def test_fixed_language_cuts_in_silence_between_loud_and_quiet_voices():
+    samples = np.full(40 * engine.RATE, 1500, dtype=np.int16)
+    samples[20 * engine.RATE :] = 30
+    samples[int(20.2 * engine.RATE) : int(21.4 * engine.RATE)] = 0
+    windows = list(engine._fixed_language_windows(samples, 0, len(samples)))
+    assert 20.2 < windows[0][1] / engine.RATE < 21.4
