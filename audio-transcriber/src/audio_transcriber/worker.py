@@ -10,7 +10,7 @@ from .jobs import write_json
 
 
 def main():
-    parent, source, scratch, language, channels, models, model, device = sys.argv[1:]
+    parent, source, scratch, language, channels, models, model, device, *count = sys.argv[1:]
     # The supported server platform is WSL Linux. Release GPU/model resources
     # even if its parent is killed before the normal lifespan shutdown runs.
     if ctypes.CDLL(None).prctl(1, signal.SIGKILL, 0, 0, 0) or os.getppid() != int(parent):
@@ -30,7 +30,15 @@ def main():
                 last = current
 
         result = analyze(
-            Path(source), folder, language, channels, progress, Path(models), model, device
+            Path(source),
+            folder,
+            language,
+            channels,
+            progress,
+            Path(models),
+            model,
+            device,
+            int(count[0]) if count else None,
         )
         write_json(folder / "result.json", result)
         return 0

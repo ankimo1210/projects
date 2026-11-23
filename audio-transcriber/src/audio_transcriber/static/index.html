@@ -34,6 +34,9 @@
             <label>録音方式<select id="channels" aria-describedby="channel-note"><option value="mixed">通常の録音</option><option value="separate">参加者別チャンネル</option></select></label>
           </div>
           <p id="channel-note" class="hint">会議室のマイクや一般のステレオ録音に使います。</p>
+          <label id="speaker-count-field">話者数（任意）
+            <input id="speaker-count" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="空欄で自動推定">
+          </label>
           <footer class="form-footer"><span class="hint">音声はこのPCで処理します。</span><button id="start" class="primary">文字起こしを開始</button></footer>
         </form>
       </section>

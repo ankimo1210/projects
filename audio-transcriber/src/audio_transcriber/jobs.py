@@ -87,7 +87,7 @@ class Jobs:
         finally:
             self.lock.close()
 
-    def create(self, filename, language, channels):
+    def create(self, filename, language, channels, speaker_count=None):
         key = uuid4().hex
         folder = self.records / key
         folder.mkdir(mode=0o700)
@@ -97,6 +97,7 @@ class Jobs:
             filename=filename,
             language=language,
             channels=channels,
+            speaker_count=speaker_count,
             created=datetime.now(UTC).isoformat(),
             status="uploading",
             stage="読み込み中",
@@ -149,6 +150,8 @@ class Jobs:
         item = self.items[key]
         scratch = self.work / key
         process = None
+        count = item.get("speaker_count")
+        count_arg = [] if count is None else [str(count)]
         try:
             process = await asyncio.create_subprocess_exec(
                 sys.executable,
@@ -162,6 +165,7 @@ class Jobs:
                 str(self.data / "models"),
                 self.model,
                 self.device,
+                *count_arg,
                 start_new_session=True,
             )
             code = await process.wait()
