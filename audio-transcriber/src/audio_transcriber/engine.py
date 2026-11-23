@@ -151,7 +151,7 @@ def _diarize(compact, models, progress):
         embedding=so.SpeakerEmbeddingExtractorConfig(
             model=str(embedding), num_threads=4, provider="cpu"
         ),
-        clustering=so.FastClusteringConfig(num_clusters=-1, threshold=0.5),
+        clustering=so.FastClusteringConfig(num_clusters=-1, threshold=0.93),
         min_duration_on=0.10,
         min_duration_off=0.20,
     )
