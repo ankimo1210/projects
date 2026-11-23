@@ -1,0 +1,187 @@
+import hashlib
+import io
+import json
+import time
+import wave
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+def server(data):
+    from audio_transcriber.web import create_app
+
+    return TestClient(create_app(data, "turbo", "cpu"), base_url="http://localhost")
+
+
+def silence():
+    dest = io.BytesIO()
+    with wave.open(dest, "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", "NONE"))
+        wav.writeframes(bytes(32000))
+    return dest.getvalue()
+
+
+def submit(client, body):
+    response = client.post("/api/recordings", params={"filename": "会議.wav"}, content=body)
+    assert response.status_code == 202, response.text
+    return "/api/recordings/" + response.json()["id"]
+
+
+def finished(client, url):
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        item = client.get(url).json()
+        assert 0 <= item["progress"] <= 1
+        if item["status"] not in {"processing", "uploading"}:
+            return item
+        time.sleep(0.03)
+    pytest.fail("録音が終了しませんでした")
+
+
+def test_real_silent_audio_saves_result_and_stream_verification(tmp_path):
+    audio = silence()
+    with server(tmp_path) as client:
+        url = submit(client, audio)
+        data = finished(client, url)
+        assert data["status"] == "complete", data
+        assert data["duration"] == 1 and data["segments"] == []
+        assert data["sha256"] == hashlib.sha256(audio).hexdigest()
+        assert not list((tmp_path / "work").iterdir())
+    with server(tmp_path) as client:
+        assert client.get("/api/recordings").json()[0]["filename"] == "会議.wav"
+        assert client.get(url).json()["language"] == "auto"
+        assert client.post(url + "/verify", content=audio).status_code == 204
+        assert client.post(url + "/verify", content=audio[:-1] + b"x").status_code == 409
+        assert not list((tmp_path / "work").iterdir())
+
+
+def test_failure_releases_slot_and_audio(tmp_path):
+    with server(tmp_path) as client:
+        failed = finished(client, submit(client, b"invalid"))
+        assert failed["status"] == "failed" and failed["error"]
+        assert not list((tmp_path / "work").iterdir())
+        assert finished(client, submit(client, silence()))["status"] == "complete"
+
+
+def archive(data, status="complete"):
+    key = uuid4().hex
+    folder = data / "recordings" / key
+    folder.mkdir(parents=True)
+    meta = dict(
+        id=key,
+        filename="会議.wav",
+        status=status,
+        created="2026-11-23T01:00:00Z",
+        language="auto",
+        channels="mixed",
+        progress=0,
+        stage="音声の準備",
+    )
+    (folder / "metadata.json").write_text(json.dumps(meta))
+    if status == "complete":
+        result = dict(
+            analysis_revision=7,
+            duration=7200,
+            speakers={"s0": "話者A", "s1": "話者B"},
+            model="turbo",
+            segments=[
+                dict(id=1, start=2, end=4, speaker="s0", text="Hello.", review=True),
+                dict(id=2, start=7199.125, end=7200, speaker="s0", text="再見。", review=False),
+            ],
+        )
+        (folder / "result.json").write_text(json.dumps(result))
+    return "/api/recordings/" + key
+
+
+def test_edit_scopes_unknown_assignment_and_exports_survive_restart(tmp_path):
+    url, other = archive(tmp_path), archive(tmp_path)
+    with server(tmp_path) as client:
+        result = client.patch(url + "/speakers/s0", json={"name": "佐藤"})
+        assert result.json()["speakers"]["s0"] == "佐藤"
+        changed = client.patch(url + "/segments/1", json={"new_name": "李", "review": False}).json()
+        key = changed["segments"][0]["speaker"]
+        assert changed["speakers"][key] == "李" and not changed["segments"][0]["review"]
+        assert changed["segments"][1]["speaker"] == "s0"
+        assert client.patch(url + "/segments/1", json={"speaker": "missing"}).status_code == 422
+        assert client.patch(url + "/segments/9", json={"speaker": "s0"}).status_code == 404
+        assert client.patch(url + "/segments/1", json={"speaker": "s1"}).status_code == 200
+        assert client.patch(url + "/speakers/s0", json={"name": "A\nB"}).status_code == 422
+    with server(tmp_path) as client:
+        assert client.get(other).json()["speakers"]["s0"] == "話者A"
+        assert client.get(url).json()["analysis_revision"] == 7
+        txt = client.get(url + "/export/txt")
+        assert "話者B" in txt.text and "01:59:59" in txt.text and "佐藤" in txt.text
+        srt = client.get(url + "/export/srt")
+        assert "01:59:59,125 --> 02:00:00,000\n佐藤" in srt.text
+        assert "attachment" in srt.headers["content-disposition"]
+
+
+def test_recovery_preserves_completed_and_cleans_only_managed_work(tmp_path):
+    complete = archive(tmp_path)
+    abandoned = archive(tmp_path, "processing")
+    for url in [complete, abandoned]:
+        scratch = tmp_path / "work" / url.rsplit("/", 1)[-1]
+        scratch.mkdir(parents=True)
+        (scratch / "audio.pcm").write_bytes(b"audio")
+    unrelated = tmp_path / "work" / "my-files"
+    unrelated.mkdir()
+    with server(tmp_path) as client:
+        assert client.get(abandoned).json()["status"] == "interrupted"
+        assert client.get(complete).json()["segments"][1]["text"] == "再見。"
+        assert list((tmp_path / "work").iterdir()) == [unrelated]
+
+
+def test_invalid_or_cross_origin_requests_never_create_recordings(tmp_path):
+    with server(tmp_path) as client:
+        path = "/api/recordings?filename=a.wav"
+        assert client.post(path, headers={"origin": "http://elsewhere.example"}).status_code == 403
+        assert (
+            client.get("/api/recordings", headers={"host": "elsewhere.example"}).status_code == 403
+        )
+        for params in (
+            {"filename": "../escape.wav"},
+            {"filename": "a.exe"},
+            {"filename": "a.wav", "language": "xx"},
+            {"filename": "a.wav", "channels": "stereo"},
+        ):
+            assert client.post("/api/recordings", params=params).status_code == 422
+        assert client.get("/api/recordings").json() == []
+        assert client.get("/api/recordings/models").status_code == 404
+
+
+def test_active_upload_is_visible_and_excludes_another_job(tmp_path):
+    # ASGI's in-process HTTP client buffers a sync iterator before calling the app.
+    # Use an async client so the server is already reading when the next request arrives.
+    import asyncio
+
+    import httpx
+    from audio_transcriber.web import create_app
+
+    async def exercise():
+        app = create_app(tmp_path, "turbo", "cpu")
+        entered, release = asyncio.Event(), asyncio.Event()
+
+        async def chunks():
+            yield silence()
+            entered.set()
+            await release.wait()
+
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://localhost"
+            ) as client:
+                first = asyncio.create_task(
+                    client.post("/api/recordings?filename=a.wav", content=chunks())
+                )
+                await asyncio.wait_for(entered.wait(), timeout=5)
+                try:
+                    assert (await client.get("/api/recordings")).json()[0]["status"] == "uploading"
+                    second = await client.post("/api/recordings?filename=b.wav", content=silence())
+                    assert second.status_code == 409
+                finally:
+                    release.set()
+                    assert (await first).status_code == 202
+
+    asyncio.run(exercise())
