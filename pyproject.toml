@@ -12,6 +12,7 @@ package = false
 
 [tool.uv.workspace]
 members = [
+    "audio-transcriber",
     "agent-profiler",
     "JHRMBS",
     "gto",
@@ -179,6 +180,7 @@ pythonpath = [
     "shortest_path/src",
 ]
 testpaths = [
+    "audio-transcriber/tests",
     "agent-profiler/tests",
     "JHRMBS/tests",
     "gto/tests",

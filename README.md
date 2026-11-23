@@ -4,7 +4,7 @@
 
 ## プロジェクト一覧
 
-50件の現役プロジェクトを目的別に案内します（一覧の件数は2026-11-18時点）。「状態」は各 README と
+51件の現役プロジェクトを目的別に案内します（一覧の件数は2026-11-23時点）。「状態」は各 README と
 [整理計画](docs/superpowers/plans/2026-09-27-workspace-cleanup.md) に基づく位置づけで、
 今回すべてを実行検証したという意味ではありません。
 個人データを扱うものも、ここではツールの目的と公開文書だけを案内します。
@@ -59,11 +59,12 @@
 | tokyo_subway_3d | 地下鉄の標高を再現する 3D ビューア | [README](tokyo_subway_3d/README.md) | 可視化作品 | 独立 | Python / deck.gl / MapLibre |
 | nbody-gpu | GPU による N 体計算と 3D 可視化 | [README](nbody-gpu/README.md) | Phase 0–2 実装済み | NVIDIA CUDA が必要 | CuPy / VisPy |
 
-### 個人データ・開発環境・AI 評価（6件）
+### 個人データ・開発環境・AI 評価（7件）
 
 | プロジェクト | 目的 | 入口 | 状態 | 後継・関連 | スタック |
 |---|---|---|---|---|---|
 | health | 本人の健康データをローカルで保存・閲覧 | [README](health/README.md) | Python CLI + Next.js ポータル | 独立 | Python / Next.js / TypeScript |
+| audio-transcriber | 英・日・中の録音を話者別に文字起こしし、原音を聞いて訂正 | [README](audio-transcriber/README.md) | ローカルアプリ | 独立 | Python / FFmpeg / CUDA |
 | genequest | 検査結果のローカル保存・検証 | [README](genequest/README.md) | 個人利用 | 独立 | CSV / JSON / Markdown / Python |
 | line_backup | バックアップをオフラインで解析する CLI | [README](line_backup/README.md) | ローカル専用 | 独立 | Python |
 | agent-profiler | エージェント実行の観測・保存・分析 | [README](agent-profiler/README.md) | TUI / CLI | Codex CLI / Claude Code | Python / Textual |
@@ -143,7 +144,7 @@ make help      # ターゲット一覧
 make install   # uv 管理プロジェクトを一括 sync
 make lint      # ruff check を全体に
 make fmt       # ruff format --check を全体に
-make test      # testpaths の34件を pytest で実行 + npm があれば sde-check
+make test      # testpaths の対象を pytest で実行 + npm があれば sde-check
 make test-extra  # workspace 外の Python テスト（WSET・aisan・メールデモ・komorebi・地下鉄3D）
 make clean     # __pycache__ / .pytest_cache などを掃除
 make tree      # ヘビーディレクトリを除外したツリー表示
@@ -158,7 +159,7 @@ make tree      # ヘビーディレクトリを除外したツリー表示
 
 - 対応プラットフォーム: **WSL2 (Ubuntu) を主**とし、ネイティブ Windows (PowerShell) と macOS でも動作（差分は下記セットアップ参照）
 - Python は **ルート単一の uv workspace** で管理（`.venv` は repo root に1個）
-  - workspace メンバー（正は root `pyproject.toml` の `[tool.uv.workspace]`）: `agent-profiler`, `JHRMBS`, `gto`, `market-research`, `nbody-gpu`, `line_backup`, `akinator`, `health`, `quantkit`, `deep_hedge_price`, `optimal_execution`, `rough_volatility`, `rates_volatility_model`, `jp_llm_lab`, `labor_ai_quadrant`, `macrokit`, `timesfm_lab`, `bond_timing_lab`, `sector_leadlag_lab`, `market_nn`, `portfolio-analyzer`, `johnhull/hullkit`、`analytics/{linear_algebra,neural_net,bayesian,fourier,laplace,machine_learning,statistics,quant_research}` と `analytics/differential_equation/{ode-book,pde-book}`（`analytics/report` のみメンバー外）
+  - workspace メンバー（正は root `pyproject.toml` の `[tool.uv.workspace]`）: `audio-transcriber`, `agent-profiler`, `JHRMBS`, `gto`, `market-research`, `nbody-gpu`, `line_backup`, `akinator`, `health`, `quantkit`, `deep_hedge_price`, `optimal_execution`, `rough_volatility`, `rates_volatility_model`, `jp_llm_lab`, `labor_ai_quadrant`, `macrokit`, `timesfm_lab`, `bond_timing_lab`, `sector_leadlag_lab`, `market_nn`, `portfolio-analyzer`, `johnhull/hullkit`、`analytics/{linear_algebra,neural_net,bayesian,fourier,laplace,machine_learning,statistics,quant_research}` と `analytics/differential_equation/{ode-book,pde-book}`（`analytics/report` のみメンバー外）
   - 例外: `aisan_lbo_case` は `requirements.txt`、`csharp_calc` / `CsharpApp` は .NET、`EitanQuest` / `NeonThread` / `WSET` / `My Tianjin` は Xcode (Swift)、`ts-rosetta` / `b737-ops-sim` / `monster_gate` / `shionagi-2am` は pnpm、`pokemon` は npm、`eagle` は Rust (cargo) + npm、`notebooks` / `models` / `kaggle` は env 管理なし、`shortest_path` / `interactive-email-demo` は依存なし（前者は `PYTHONPATH=shortest_path/src` で実行）
   - `WSET/wset_l3_question_corpus` は**ワークスペース外の独立 uv プロジェクト**（自前の `pyproject.toml` / `uv.lock`）。root の `uv sync --all-packages` では依存が入らないので、そのディレクトリで個別に sync する（詳細は同 README）
 - AI コラボ前提（Claude Code / Codex / Copilot）。エージェント向け規約の正本は各階層の `AGENTS.md`（`CLAUDE.md` は取り込むだけ。階層構成は `AGENTS.md` の「Agent instruction files」）
