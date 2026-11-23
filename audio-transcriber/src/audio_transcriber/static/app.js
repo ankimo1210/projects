@@ -230,6 +230,7 @@ function renderEditor() {
     update(name);
   }
   renderSegments();
+  if (proposal && !proposal.saving) renderProposal();
 }
 
 function seekButton(seg) {
@@ -263,7 +264,7 @@ function originalText(seg) {
     restore.disabled = true;
     const version = routeVersion;
     try {
-      const change = {id:seg.id, before:seg.text, text:seg.recognized_text, reason:"元の認識文に戻す"};
+      const change = {id:seg.id, before:seg.text, restore:true, reason:"元の認識文に戻す"};
       if (await patch("review", {recording_id:current.id, changes:[change]})) {
         $("feedback").textContent = "元の認識文に戻しました。";
       }
@@ -338,8 +339,14 @@ function parseProposal(raw) {
     }
     return {...change, text:change.text.trim(), reason:change.reason.trim()};
   });
-  checkProposalTexts(changes);
   return {changes, selected:new Set(), saving:false};
+}
+
+function blockedProposal(seg, change) {
+  if (!seg) return "この発言IDは録音に存在しません";
+  if (seg.text === change.text) return "反映済み（現在の本文と同じ）";
+  if (seg.text !== change.before) return "補正前の本文が現在の本文と一致しません";
+  return "";
 }
 
 function renderProposal() {
@@ -355,28 +362,36 @@ function renderProposal() {
   const segments = new Map(current.segments.map(seg => [seg.id, seg]));
   const elements = state.changes.map(change => {
     const seg = segments.get(change.id);
+    const blocked = blockedProposal(seg, change);
+    if (blocked) state.selected.delete(change.id);
     const row = node("article", undefined, "proposal-row");
     const header = node("div", undefined, "proposal-tools");
     const label = node("label", undefined, "check");
     const check = node("input");
     check.type = "checkbox";
     check.checked = state.selected.has(change.id);
-    check.disabled = state.saving;
+    check.disabled = state.saving || Boolean(blocked);
     check.onchange = () => {
       if (check.checked) state.selected.add(change.id);
       else state.selected.delete(change.id);
       apply.disabled = !state.selected.size;
     };
-    label.append(check, "この補正を反映");
-    header.append(seekButton(seg), node("strong", current.speakers[seg.speaker]), label);
+    label.append(check, blocked || "この補正を反映");
+    if (seg) header.append(seekButton(seg), node("strong", current.speakers[seg.speaker]));
+    else header.append(node("strong", "発言ID " + change.id));
+    header.append(label);
     const words = node("dl");
-    for (const [title, text] of [["現在", change.before], ["補正案", change.text], ["理由", change.reason]]) {
+    if (seg && blocked && seg.text !== change.text) {
+      words.append(node("dt", "現在"), node("dd", seg.text || "書き出しから除外"));
+    }
+    for (const [title, text] of [["補正前", change.before], ["補正案", change.text], ["理由", change.reason]]) {
       words.append(node("dt", title), node("dd", text || "書き出しから除外"));
     }
     row.append(header, words);
     return row;
   });
   preview.replaceChildren(...elements);
+  apply.disabled = state.saving || !state.selected.size;
 }
 
 $("proposal-file").onchange = async () => {

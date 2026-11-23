@@ -311,3 +311,26 @@ def test_review_exclusions_reindex_exports_and_restore_original_after_restart(tm
         first = response.json()["segments"][0]
         assert first["id"] == 1 and first["text"] == "Hello." and "text_correction" not in first
         assert "2\n01:59:59,125" in client.get(url + "/export/srt").text
+
+
+def test_review_can_restore_a_legacy_transcript_verbatim(tmp_path):
+    url = archive(tmp_path)
+    key = url.rsplit("/", 1)[1]
+    path = tmp_path / "recordings" / key / "result.json"
+    record = json.loads(path.read_text())
+    original = "旧版の原文\n" + "あ" * 6001
+    record["segments"][0]["text"] = original
+    path.write_text(json.dumps(record))
+    with server(tmp_path) as client:
+        change = {"id": 1, "before": original, "text": "短い本文", "reason": "聞き取りを確認"}
+        assert (
+            client.patch(
+                url + "/review", json={"recording_id": key, "changes": [change]}
+            ).status_code
+            == 200
+        )
+        restore = {"id": 1, "before": "短い本文", "restore": True, "reason": "元の認識文に戻す"}
+        response = client.patch(url + "/review", json={"recording_id": key, "changes": [restore]})
+        assert response.status_code == 200
+        row = client.get(url).json()["segments"][0]
+        assert row["text"] == original and "text_correction" not in row
