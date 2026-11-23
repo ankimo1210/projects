@@ -4,7 +4,7 @@
 
 ## 起動
 
-WSLのリポジトリルートで初回にライブラリとモデルを準備する。FFmpegとFFprobeを使用する。
+WSLのリポジトリルートで初回にライブラリとモデルを準備する。音声の読み込みにはFFmpegとFFprobeを使用する。GPUで動かすにはCUDA 12用のcuBLASとcuDNN 9をWSLから読み込めることが必要。CPUで始める場合は下の起動コマンドを `uv run --no-sync audio-transcriber serve --device cpu` にする。[faster-whisperのGPU動作要件](https://github.com/SYSTRAN/faster-whisper#gpu)
 
 ```bash
 cd /home/kazumasa/projects
@@ -13,7 +13,7 @@ uv run --no-sync audio-transcriber setup --model turbo
 uv run --no-sync audio-transcriber serve
 ```
 
-Windowsで [録音ノートを開く](http://localhost:8765/)。初回セットアップは公開配布元の重みを取得しSHA-256を検証する。準備後は音声認識・話者分析ともローカルで動作する。Ubuntu WSLとRTX 5080で検証した。CPUを選ぶ場合は起動コマンドに `--device cpu` を付ける。
+Windowsで [録音ノートを開く](http://localhost:8765/)。初回セットアップは公開配布元の重みを取得しSHA-256を検証する。準備後は音声認識・話者分析ともローカルで動作する。Ubuntu WSLとRTX 5080で検証した。
 
 日本語中心の会話などで別モデルを使うには以下を実行する。初期モデルの選び方と精度の実測値は[検証記録](docs/STATUS.md)にまとめた。
 
@@ -25,7 +25,7 @@ uv run --no-sync audio-transcriber serve --model large-v3
 ## 録音を使う
 
 1. ファイルを選んで言語を指定する。録音全体が日本語と分かっている場合は「日本語」、発言ごとに言語が変わる場合は「自動（多言語）」を選ぶ。
-2. ボイスメモや会議室のステレオ録音は「通常の録音」を使う。各チャンネルに別々の参加者を収録したファイルは「参加者別チャンネル」を選ぶ。
+2. ボイスメモや会議室のステレオ録音は「通常の録音」を使う。参加人数が分かる場合は「話者数」に入力する。空欄では人数も自動推定する。各チャンネルに別々の参加者を収録したファイルは「参加者別チャンネル」を選ぶ。
 3. 処理後、発言の時刻を押すとその位置から原音を再生する。話者名の編集は録音全体に反映される。発言が別の人に付いた場合はその発言だけ話者を変更できる。「要確認のみ」で重なりや割り当てが曖昧な箇所を絞り込める。
 4. TXT・SRTで書き出す。録音一覧から結果を開き直し、音声も聞きたい場合は元ファイルを再選択する。内容のハッシュで元録音との一致を確認する。
 
