@@ -135,7 +135,7 @@ def _float_audio(samples):
     return np.multiply(samples, 1 / 32768, dtype=np.float32)
 
 
-def _diarize(compact, models, progress):
+def _diarize(compact, models, progress, speaker_count: int | None = None):
     import sherpa_onnx as so
 
     segmentation = models / "segmentation.onnx"
@@ -151,7 +151,9 @@ def _diarize(compact, models, progress):
         embedding=so.SpeakerEmbeddingExtractorConfig(
             model=str(embedding), num_threads=4, provider="cpu"
         ),
-        clustering=so.FastClusteringConfig(num_clusters=-1, threshold=0.93),
+        clustering=so.FastClusteringConfig(
+            num_clusters=-1 if speaker_count is None else speaker_count, threshold=0.93
+        ),
         min_duration_on=0.10,
         min_duration_off=0.20,
     )
@@ -181,14 +183,15 @@ def _speaker_name(index):
     return "話者" + letters
 
 
-def _recording_turns(samples, ranges, models, progress, speakers):
+def _recording_turns(samples, ranges, models, progress, speakers, speaker_count: int | None = None):
     offsets = [0]
     for start, end in ranges:
         offsets.append(offsets[-1] + end - start)
     compact = np.empty(offsets[-1], dtype=np.float32)
     for offset, (start, end) in zip(offsets, ranges, strict=False):
         np.multiply(samples[start:end], 1 / 32768, out=compact[offset : offset + end - start])
-    turns = _diarize(compact, models, progress)
+    options = {} if speaker_count is None else {"speaker_count": speaker_count}
+    turns = _diarize(compact, models, progress, **options)
     ids = {}
     restored = []
     for turn in sorted(turns, key=lambda t: (t.start, t.end, t.speaker)):
@@ -405,12 +408,19 @@ def analyze(
     models: Path,
     model: str,
     device: str,
+    speaker_count: int | None = None,
 ) -> dict:
     """Transcribe one local file. All model paths are below the supplied models directory."""
     if language not in {"auto", "en", "ja", "zh"} or channels not in {"mixed", "separate"}:
         raise ValueError("言語または録音方式が不正です。")
     if model not in {"large-v3", "turbo"} or device not in {"cpu", "cuda", "auto"}:
         raise ValueError("認識モデルまたは実行デバイスが不正です。")
+    if channels == "separate":
+        speaker_count = None
+    if speaker_count is not None and (
+        type(speaker_count) is not int or not 1 <= speaker_count <= 2**31 - 1
+    ):
+        raise ValueError("話者人数は正の整数で指定してください。")
     progress("音声の準備", 0.0)
     track = _probe(source)
     tracks = range(track.channels) if channels == "separate" else [None]
@@ -428,7 +438,8 @@ def analyze(
                 continue
             if channel is None:
                 progress("話者の分析", 0.05)
-                turns = _recording_turns(samples, ranges, models, progress, speakers)
+                options = {} if speaker_count is None else {"speaker_count": speaker_count}
+                turns = _recording_turns(samples, ranges, models, progress, speakers, **options)
             else:
                 key = f"s{channel}"
                 speakers[key] = _speaker_name(channel)
@@ -456,4 +467,10 @@ def analyze(
         if row["speaker"] == "unknown":
             speakers["unknown"] = "話者不明"
     progress("完了", 1.0)
-    return dict(duration=duration, speakers=speakers, segments=segments, model=model)
+    return dict(
+        duration=duration,
+        speakers=speakers,
+        segments=segments,
+        model=model,
+        speaker_count=speaker_count,
+    )

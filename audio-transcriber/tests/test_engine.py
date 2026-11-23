@@ -2,6 +2,7 @@ import json
 import subprocess
 import wave
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -234,3 +235,73 @@ def test_boundary_keeps_distinct_words_and_repetition(left, right, expected):
     left, right = [left], [right]
     engine._reconcile_cut(left, right, 4.0)
     assert [word[2] for sentence in left + right for word in sentence] == expected
+
+
+@pytest.mark.parametrize("count", [1, 3])
+def test_known_mixed_speaker_count_reaches_clustering_and_respects_foreground(
+    tmp_path, monkeypatch, count
+):
+    import sherpa_onnx
+
+    source = wav(tmp_path / "mixed.wav", np.full(5 * engine.RATE, 1000))
+    (tmp_path / "segmentation.onnx").touch()
+    (tmp_path / "embedding.onnx").touch()
+    observed = []
+
+    def offline(config):
+        observed.append(config.clustering.num_clusters)
+        turns = [engine.Turn(i + 0.1, i + 0.9, i) for i in range(config.clustering.num_clusters)]
+        return SimpleNamespace(
+            process=lambda *a, **kw: SimpleNamespace(sort_by_start_time=lambda: turns)
+        )
+
+    monkeypatch.setattr(sherpa_onnx, "OfflineSpeakerDiarization", offline)
+    monkeypatch.setattr(engine, "_load_asr", lambda *_: object())
+    monkeypatch.setattr(engine, "_recognize", lambda *_: [])
+    result = engine.analyze(
+        source,
+        tmp_path / "work",
+        "en",
+        "mixed",
+        lambda *_: None,
+        tmp_path,
+        "turbo",
+        "cpu",
+        speaker_count=count,
+    )
+    assert observed == [count]
+    assert result["speaker_count"] == count
+    assert list(result["speakers"]) == [f"s{i}" for i in range(count)]
+
+    monkeypatch.setattr(
+        engine, "_recognize", lambda *_: [[(0.2, 0.4, "hello"), (3.5, 3.8, "noise")]]
+    )
+    if count == 1:
+        rows = engine.analyze(
+            source,
+            tmp_path / "work",
+            "en",
+            "mixed",
+            lambda *_: None,
+            tmp_path,
+            "turbo",
+            "cpu",
+            speaker_count=1,
+        )["segments"]
+        assert [(r["speaker"], r["review"]) for r in rows] == [("s0", False), ("unknown", True)]
+
+
+@pytest.mark.parametrize("count", [0, -1, True, 2.5])
+def test_invalid_mixed_speaker_count_is_rejected(tmp_path, count):
+    with pytest.raises(ValueError, match="人数"):
+        engine.analyze(
+            tmp_path / "unused",
+            tmp_path,
+            "ja",
+            "mixed",
+            lambda *_: None,
+            tmp_path,
+            "turbo",
+            "cpu",
+            speaker_count=count,
+        )
