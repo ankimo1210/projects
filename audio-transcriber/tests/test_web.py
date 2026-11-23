@@ -185,3 +185,52 @@ def test_active_upload_is_visible_and_excludes_another_job(tmp_path):
                     assert (await first).status_code == 202
 
     asyncio.run(exercise())
+
+
+def test_failed_first_metadata_write_keeps_history_and_next_submission_usable(
+    tmp_path, monkeypatch
+):
+    from audio_transcriber import jobs
+
+    archived = archive(tmp_path)
+    with server(tmp_path) as client:
+
+        def disk_full(path, item):
+            raise OSError("No space left on device")
+
+        with monkeypatch.context() as patched:
+            patched.setattr(jobs, "write_json", disk_full)
+            with pytest.raises(OSError, match="No space left on device"):
+                client.post("/api/recordings?filename=lost.wav", content=silence())
+        history = client.get("/api/recordings")
+        assert history.status_code == 200
+        assert [item["id"] for item in history.json()] == [archived.rsplit("/", 1)[1]]
+        assert finished(client, submit(client, silence()))["status"] == "complete"
+
+
+def test_committed_result_survives_failed_completion_metadata_and_restart(tmp_path, monkeypatch):
+    from audio_transcriber import jobs
+
+    write = jobs.write_json
+    with server(tmp_path) as client:
+
+        def fail_completion(path, item):
+            if path.name == "metadata.json" and item.get("status") == "complete":
+                raise OSError("No space left on device")
+            write(path, item)
+
+        with monkeypatch.context() as patched:
+            patched.setattr(jobs, "write_json", fail_completion)
+            url = submit(client, silence())
+            item = finished(client, url)
+            assert item["status"] == "complete" and item["duration"] == 1
+    # Older servers could mark already committed results as failed.
+    metadata = tmp_path / "recordings" / item["id"] / "metadata.json"
+    metadata.write_text(
+        json.dumps(json.loads(metadata.read_text()) | {"status": "failed", "error": "disk full"})
+    )
+    with server(tmp_path) as client:
+        restored = client.get(url).json()
+        assert restored["status"] == "complete" and restored["duration"] == 1
+        assert "error" not in restored
+        assert client.get(url + "/export/srt").status_code == 200

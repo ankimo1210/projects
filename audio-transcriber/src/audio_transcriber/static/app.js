@@ -12,6 +12,8 @@ let poll = null;
 let page = 0;
 let editing = null;
 let attachVersion = 0;
+const nameFields = new Map();
+let pendingSave = Promise.resolve();
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -95,6 +97,8 @@ async function loadRoute() {
   clearPlayer();
   current = null;
   editing = null;
+  nameFields.clear();
+  $("name-list").replaceChildren();
   notice();
   $("review-only").checked = false;
   $("names").open = false;
@@ -111,6 +115,8 @@ async function loadRoute() {
   $("progress").hidden = $("retry").hidden = true;
   async function refresh() {
     try {
+      await pendingSave;
+      if (version !== routeVersion) return;
       const item = await api("/api/recordings/" + encodeURIComponent(id));
       if (version !== routeVersion) return;
       current = item;
@@ -160,6 +166,43 @@ async function submit(event) {
   }
 }
 
+function addNameField(id) {
+  const form = node("form");
+  const input = node("input");
+  input.type = "text";
+  input.required = true;
+  input.maxLength = 80;
+  const save = node("button", "保存");
+  let dirty = false;
+  input.oninput = () => { dirty = true; };
+  form.append(input, save);
+  $("name-list").append(form);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    const submitted = input.value;
+    dirty = true;
+    save.disabled = true;
+    try {
+      if (await patch("speakers/" + id, {name:submitted})) {
+        if (input.value === submitted) {
+          input.value = current.speakers[id];
+          dirty = false;
+        }
+        $("feedback").textContent = "話者名を保存しました。";
+      }
+    } catch (error) { notice(error.message); }
+    finally { save.disabled = false; }
+  };
+  const update = name => {
+    if (!dirty && input.value === input.defaultValue) input.value = name;
+    input.defaultValue = name;
+    input.setAttribute("aria-label", name + "の表示名");
+  };
+  nameFields.set(id, update);
+  return update;
+}
+
 function renderEditor() {
   $("title").textContent = current.filename;
   $("meta").textContent = [timecode(current.duration), languageNames[current.language],
@@ -167,29 +210,10 @@ function renderEditor() {
   for (const kind of ["txt", "srt"]) $(kind).href = "/api/recordings/" + current.id + "/export/" + kind;
   const entries = Object.entries(current.speakers);
   $("names").hidden = !entries.length;
-  $("name-list").replaceChildren(...entries.map(([id,name]) => {
-    const form = node("form");
-    const input = node("input");
-    input.type = "text";
-    input.required = true;
-    input.maxLength = 80;
-    input.value = name;
-    input.setAttribute("aria-label", name + "の表示名");
-    const save = node("button", "保存");
-    form.append(input, save);
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      save.disabled = true;
-      try {
-        if (await patch("speakers/" + id, {name:input.value})) {
-          $("feedback").textContent = "話者名を保存しました。";
-          $("name-list").querySelectorAll("input")[entries.findIndex(entry => entry[0] === id)]?.focus();
-        }
-      } catch (error) { notice(error.message); }
-      finally { save.disabled = false; }
-    });
-    return form;
-  }));
+  for (const [id,name] of entries) {
+    const update = nameFields.get(id) || addNameField(id);
+    update(name);
+  }
   renderSegments();
 }
 
@@ -237,16 +261,21 @@ function renderSegments() {
   $("segments").replaceChildren(...elements);
 }
 
-async function patch(path, changes) {
+function patch(path, changes) {
   const id = current.id;
-  const result = await api("/api/recordings/" + id + "/" + path, {
-    method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(changes)
+  const version = routeVersion;
+  const saved = pendingSave.then(async () => {
+    const result = await api("/api/recordings/" + id + "/" + path, {
+      method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(changes)
+    });
+    if (routeVersion !== version) return false;
+    current = result;
+    renderEditor();
+    notice();
+    return true;
   });
-  if (current?.id !== id) return false;
-  current = result;
-  renderEditor();
-  notice();
-  return true;
+  pendingSave = saved.catch(() => {});
+  return saved;
 }
 
 function openEdit(segment) {

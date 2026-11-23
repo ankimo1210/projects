@@ -3,6 +3,7 @@
 import asyncio
 import fcntl
 import json
+import logging
 import os
 import re
 import shutil
@@ -59,16 +60,15 @@ class Jobs:
                     continue  # A crash can precede the first atomic metadata write.
                 item = read_json(path)
                 self.items[folder.name] = item
-                if item["status"] in {"uploading", "processing"}:
-                    if (folder / "result.json").is_file():
-                        self.update(folder.name, status="complete", progress=1, stage="完了")
-                    else:
-                        self.update(
-                            folder.name,
-                            status="interrupted",
-                            stage="中断",
-                            error="処理が中断されました。元の録音を選んで再実行してください。",
-                        )
+                if item["status"] != "complete" and (folder / "result.json").is_file():
+                    self.mark_complete(folder.name)
+                elif item["status"] in {"uploading", "processing"}:
+                    self.update(
+                        folder.name,
+                        status="interrupted",
+                        stage="中断",
+                        error="処理が中断されました。元の録音を選んで再実行してください。",
+                    )
             for folder in self.work.iterdir():
                 if valid_id(folder.name) and folder.is_dir() and not folder.is_symlink():
                     shutil.rmtree(folder)
@@ -91,7 +91,6 @@ class Jobs:
         key = uuid4().hex
         folder = self.records / key
         folder.mkdir(mode=0o700)
-        self.items[key] = {}
         self.update(
             key,
             id=key,
@@ -109,9 +108,20 @@ class Jobs:
         return key
 
     def update(self, key, **changes):
-        item = self.items[key] | changes
+        item = self.items.get(key, {}) | changes
         write_json(self.records / key / "metadata.json", item)
         self.items[key] = item
+
+    def mark_complete(self, key):
+        # The atomically committed result is authoritative even if the
+        # redundant history summary cannot be rewritten until the next start.
+        item = self.items[key] | {"status": "complete", "progress": 1, "stage": "完了"}
+        item.pop("error", None)
+        self.items[key] = item
+        try:
+            write_json(self.records / key / "metadata.json", item)
+        except OSError:
+            logging.getLogger(__name__).exception("Could not update completed recording summary")
 
     def detail(self, key):
         item = self.items[key]
@@ -128,7 +138,10 @@ class Jobs:
         try:
             if scratch.exists():
                 shutil.rmtree(scratch)
-            self.update(key, status=status, stage=stage, **changes)
+            if status == "complete":
+                self.mark_complete(key)
+            else:
+                self.update(key, status=status, stage=stage, **changes)
         finally:
             self.active = None
 
@@ -155,7 +168,7 @@ class Jobs:
             result = scratch / "result.json"
             if code == 0 and result.is_file():
                 result.replace(self.records / key / "result.json")
-                self.finish(key, "complete", "完了", progress=1)
+                self.finish(key, "complete", "完了")
             else:
                 error = scratch / "error.json"
                 message = (
