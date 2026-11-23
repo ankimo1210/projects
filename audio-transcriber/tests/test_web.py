@@ -65,6 +65,30 @@ def test_failure_releases_slot_and_audio(tmp_path):
         assert finished(client, submit(client, silence()))["status"] == "complete"
 
 
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        ({}, None),
+        ({"speaker_count": 3}, 3),
+        ({"channels": "separate", "speaker_count": 3}, None),
+    ],
+)
+def test_speaker_count_reaches_engine_and_survives_reopening(tmp_path, params, expected):
+    with server(tmp_path) as client:
+        response = client.post(
+            "/api/recordings", params={"filename": "会議.wav", **params}, content=silence()
+        )
+        assert response.status_code == 202
+        meta = response.json()
+        assert meta["speaker_count"] == expected
+        url = "/api/recordings/" + meta["id"]
+        assert finished(client, url)["status"] == "complete"
+        result = tmp_path / "recordings" / meta["id"] / "result.json"
+        assert json.loads(result.read_text())["speaker_count"] == expected
+    with server(tmp_path) as client:
+        assert client.get(url).json()["speaker_count"] == expected
+
+
 def archive(data, status="complete"):
     key = uuid4().hex
     folder = data / "recordings" / key
@@ -145,6 +169,7 @@ def test_invalid_or_cross_origin_requests_never_create_recordings(tmp_path):
             {"filename": "a.exe"},
             {"filename": "a.wav", "language": "xx"},
             {"filename": "a.wav", "channels": "stereo"},
+            *({"filename": "a.wav", "speaker_count": n} for n in ("0", "-2", "2.5", "2147483648")),
         ):
             assert client.post("/api/recordings", params=params).status_code == 422
         assert client.get("/api/recordings").json() == []

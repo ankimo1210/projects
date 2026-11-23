@@ -5,10 +5,10 @@ import hashlib
 import unicodedata
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
@@ -115,6 +115,7 @@ def create_app(data: Path, model: str, device: str):
         filename: str,
         language: Literal["auto", "en", "ja", "zh"] = "auto",
         channels: Literal["mixed", "separate"] = "mixed",
+        speaker_count: Annotated[int | None, Query(ge=1, le=2**31 - 1)] = None,
     ):
         filename = name_value(filename, 255)
         suffix = Path(filename).suffix.lower()
@@ -122,7 +123,9 @@ def create_app(data: Path, model: str, device: str):
             raise HTTPException(422, "WAV・MP3・M4A のファイルを選んでください。")
         if jobs.active is not None:
             raise HTTPException(409, "別の録音を処理中です。完了後に開始してください。")
-        key = jobs.create(filename, language, channels)
+        key = jobs.create(
+            filename, language, channels, speaker_count if channels == "mixed" else None
+        )
         folder = jobs.work / key
         source = folder / ("source" + suffix)
         try:

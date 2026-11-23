@@ -150,6 +150,9 @@ async function submit(event) {
   const file = $("upload-file").files[0];
   if (!file) return;
   const params = new URLSearchParams({filename:file.name, language:$("language").value, channels:$("channels").value});
+  if ($("channels").value === "mixed" && $("speaker-count").value) {
+    params.set("speaker_count", $("speaker-count").valueAsNumber);
+  }
   $("start").disabled = true;
   $("start").textContent = "読み込み中…";
   notice();
@@ -206,7 +209,8 @@ function addNameField(id) {
 function renderEditor() {
   $("title").textContent = current.filename;
   $("meta").textContent = [timecode(current.duration), languageNames[current.language],
-    current.channels === "separate" ? "参加者別チャンネル" : "通常の録音"].join("　／　");
+    current.channels === "separate" ? "参加者別チャンネル" : "通常の録音",
+    current.speaker_count ? "話者数の指定 " + current.speaker_count + "人" : null].filter(Boolean).join("　／　");
   for (const kind of ["txt", "srt"]) $(kind).href = "/api/recordings/" + current.id + "/export/" + kind;
   const entries = Object.entries(current.speakers);
   $("names").hidden = !entries.length;
@@ -298,10 +302,13 @@ $("upload-file").onchange = () => {
   $("file-name").textContent = $("upload-file").files[0]?.name || "ファイルを選択";
 };
 $("channels").onchange = () => {
-  $("channel-note").textContent = $("channels").value === "mixed"
+  const mixed = $("channels").value === "mixed";
+  $("speaker-count-field").hidden = $("speaker-count").disabled = !mixed;
+  $("channel-note").textContent = mixed
     ? "会議室のマイクや一般のステレオ録音に使います。"
     : "参加者ごとに別々の音声チャンネルへ収録した録音に使います。";
 };
+window.addEventListener("pageshow", $("channels").onchange);
 $("attach-file").onchange = async () => {
   const file = $("attach-file").files[0];
   if (!file || !current) return;

@@ -85,27 +85,60 @@ async function exercise() {
   check(names()[0].value === "佐藤 洋子" && names()[1].value === "李 明", "新しい保存結果に古い画面状態が表示されました");
 }
 
-test("unsubmitted names and the latest saved snapshot survive delayed editor updates", {
-  skip: !process.env.CHROME_BIN && "set CHROME_BIN to a Chromium executable"
-}, t => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "transcript-editor-test-"));
-  t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
-  const dir = path.resolve(__dirname, "../src/audio_transcriber/static");
-  fs.copyFileSync(path.join(dir, "app.js"), path.join(tmp, "app.js"));
-  fs.copyFileSync(path.join(dir, "style.css"), path.join(tmp, "style.css"));
-  let html = fs.readFileSync(path.join(dir, "index.html"), "utf8")
-    .replaceAll("/static/", "./")
-    .replace("<script defer", "<script>(" + fixture.toString() + ")()</script><script defer");
-  const run = "addEventListener('DOMContentLoaded', async () => {try {await (" + exercise.toString()
-    + ")(); document.body.dataset.result='pass'} catch(e) {document.body.dataset.result=e.message}})";
-  html = html.replace("</body>", "<script>" + run + "</script></body>");
-  const index = path.join(tmp, "index.html");
-  fs.writeFileSync(index, html);
-  const browser = spawnSync(process.env.CHROME_BIN, [
-    "--headless=new", "--no-first-run", "--disable-background-networking", "--disable-gpu",
-    "--virtual-time-budget=4000", "--dump-dom", pathToFileURL(index).href + "#test"
-  ], {encoding:"utf8", timeout:20000, windowsHide:true});
-  assert.ifError(browser.error);
-  assert.equal(browser.status, 0, browser.stderr);
-  assert.equal(browser.stdout.match(/<body[^>]* data-result="([^"]*)"/)?.[1], "pass");
+function editorTest(title, scenario) {
+  test(title, {skip: !process.env.CHROME_BIN && "set CHROME_BIN to a Chromium executable"}, t => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "transcript-editor-test-"));
+    t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
+    const dir = path.resolve(__dirname, "../src/audio_transcriber/static");
+    fs.copyFileSync(path.join(dir, "app.js"), path.join(tmp, "app.js"));
+    fs.copyFileSync(path.join(dir, "style.css"), path.join(tmp, "style.css"));
+    let html = fs.readFileSync(path.join(dir, "index.html"), "utf8")
+      .replaceAll("/static/", "./")
+      .replace("<script defer", "<script>(" + fixture.toString() + ")()</script><script defer");
+    const run = "addEventListener('DOMContentLoaded', async () => {try {await (" + scenario.toString()
+      + ")(); document.body.dataset.result='pass'} catch(e) {document.body.dataset.result=e.message}})";
+    html = html.replace("</body>", "<script>" + run + "</script></body>");
+    const index = path.join(tmp, "index.html");
+    fs.writeFileSync(index, html);
+    const browser = spawnSync(process.env.CHROME_BIN, [
+      "--headless=new", "--no-first-run", "--disable-background-networking", "--disable-gpu",
+      "--virtual-time-budget=4000", "--dump-dom", pathToFileURL(index).href + "#test"
+    ], {encoding:"utf8", timeout:20000, windowsHide:true});
+    assert.ifError(browser.error);
+    assert.equal(browser.status, 0, browser.stderr);
+    assert.equal(browser.stdout.match(/<body[^>]* data-result="([^"]*)"/)?.[1], "pass");
+  });
+}
+
+editorTest("unsubmitted names and the latest saved snapshot survive delayed editor updates", exercise);
+
+editorTest("upload sends a known speaker count only in mixed mode", async function () {
+  const get = id => document.getElementById(id);
+  const pause = () => new Promise(resolve => setTimeout(resolve, 10));
+  const counts = [];
+  const api = window.fetch;
+  window.fetch = async (url, options) => {
+    if (options?.method === "POST") {
+      counts.push(new URLSearchParams(url.split("?")[1]).get("speaker_count"));
+      return Response.json({id:"test"});
+    }
+    return api(url, options);
+  };
+  const count = get("speaker-count");
+  if (!count) throw Error("話者数の入力欄がありません");
+  for (const [mode,value,expected] of [["mixed","3","3"], ["mixed","",null], ["separate","0",null]]) {
+    location.hash = "";
+    while (get("upload").hidden) await pause();
+    count.value = value;
+    get("channels").value = mode;
+    get("channels").dispatchEvent(new Event("change"));
+    if (count.disabled !== (mode === "separate")) throw Error("録音方式と話者数の入力状態が一致しません");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["audio"], "会議.wav"));
+    get("upload-file").files = transfer.files;
+    get("upload-form").requestSubmit();
+    while (!counts.length) await pause();
+    if (counts.shift() !== expected) throw Error("指定した話者数が送信内容と一致しません");
+    while (get("editor").hidden) await pause();
+  }
 });

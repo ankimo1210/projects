@@ -51,7 +51,9 @@ main>section,main>.notice {max-width:860px;margin-inline:auto}
 .cover-input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .file-icon {font:1.55rem Georgia,serif;color:var(--teal);border:1px solid #b3c8b8;border-radius:9px;padding:3px 10px;background:#fff}
 .settings {display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
-.settings label,dialog label:not(.check) {display:grid;gap:5px;font-weight:650;font-size:.9rem}
+.settings label,dialog label:not(.check),#speaker-count-field {display:grid;gap:5px;font-weight:650;font-size:.9rem}
+#speaker-count-field {max-width:16rem;margin-top:16px}
+#speaker-count {border:1px solid #afbeb4;border-radius:6px;padding:.55rem .65rem;font-weight:450}
 select,input[type=text] {padding:.55rem .65rem;min-width:0;width:100%}
 select {font-weight:450}
 #channel-note {margin:9px 0}
