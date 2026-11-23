@@ -212,6 +212,7 @@ function renderEditor() {
   $("meta").textContent = [timecode(current.duration), languageNames[current.language],
     current.channels === "separate" ? "参加者別チャンネル" : "通常の録音",
     current.speaker_count ? "話者数の指定 " + current.speaker_count + "人" : null].filter(Boolean).join("　／　");
+  if (current.speaker_count_note) $("meta").append(node("br"), node("span", current.speaker_count_note));
   for (const kind of ["txt", "srt"]) $(kind).href = "/api/recordings/" + current.id + "/export/" + kind;
   const entries = Object.entries(current.speakers);
   $("names").hidden = !entries.length;
