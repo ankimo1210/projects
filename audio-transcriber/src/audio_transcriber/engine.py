@@ -6,7 +6,9 @@ from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import pairwise
+from math import ceil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -24,6 +26,13 @@ class Turn:
     speaker: str | int
 
 
+@dataclass(frozen=True)
+class AudioTrack:
+    channels: int
+    presented_samples: int | None = None
+    padding_samples: int = 0
+
+
 def _probe(source):
     probe = subprocess.run(
         [
@@ -34,7 +43,7 @@ def _probe(source):
             "-select_streams",
             "a:0",
             "-show_entries",
-            "stream=channels",
+            "stream=channels,codec_name,profile,duration_ts,time_base,sample_rate",
             "-of",
             "json",
             str(source.resolve()),
@@ -44,14 +53,26 @@ def _probe(source):
     streams = json.loads(probe.stdout or b"{}").get("streams", [])
     if probe.returncode or not streams or not streams[0].get("channels"):
         raise ValueError("WAV・MP3・M4A の音声を読み取れません。")
-    return int(streams[0]["channels"])
+    stream = streams[0]
+    channels = int(stream["channels"])
+    if stream.get("codec_name") == "aac" and stream.get("duration_ts"):
+        duration = int(stream["duration_ts"]) * Fraction(stream["time_base"])
+        rate = int(stream["sample_rate"])
+        if 0 < duration <= MAX_SECONDS and rate >= 7350:
+            # AAC ends on a complete frame, even when the MP4 presentation ends
+            # partway through it. HE-AAC doubles the frame's output sample count.
+            frame = 2048 if stream.get("profile", "").startswith("HE-AAC") else 1024
+            return AudioTrack(channels, round(duration * RATE), ceil(frame * RATE / rate) + 1)
+    return AudioTrack(channels)
 
 
-def _decode(source, target, channel):
-    # Limit the output after resampling. One extra sample distinguishes an exact
-    # two-hour recording from a truncated over-limit recording, even with bad metadata.
+def _decode(source, target, channel, track):
+    # A bounded extra AAC frame permits checking the actual decoded count
+    # against the presentation duration. Never trim to an unverified declaration.
+    sample_limit = MAX_SECONDS * RATE
+    decode_limit = sample_limit + track.padding_samples + 1
     filters = [] if channel is None else [f"pan=mono|c0=c{channel}"]
-    filters.extend([f"aresample={RATE}", f"atrim=end_sample={MAX_SECONDS * RATE + 1}"])
+    filters.extend([f"aresample={RATE}", f"atrim=end_sample={decode_limit}"])
     result = subprocess.run(
         [
             "ffmpeg",
@@ -80,9 +101,12 @@ def _decode(source, target, channel):
     )
     if result.returncode or not target.stat().st_size:
         raise ValueError("音声のデコードに失敗しました。")
-    if target.stat().st_size > MAX_SECONDS * RATE * 2:
+    count = target.stat().st_size // 2
+    if track.presented_samples and 0 <= count - track.presented_samples <= track.padding_samples:
+        count = track.presented_samples
+    if count > sample_limit:
         raise ValueError("録音は2時間以内にしてください。")
-    return np.memmap(target, dtype="<i2", mode="r")
+    return np.memmap(target, dtype="<i2", mode="r", shape=(count,))
 
 
 def _active_ranges(samples):
@@ -293,33 +317,44 @@ def _windows(samples, start, end, turns):
 
 def _reconcile_cut(previous, current, cut):
     """Resolve competing transcriptions in the 250 ms of context on either side."""
-    left = [w for group in previous for w in group if w[1] > cut - 0.25]
-    right = [w for group in current for w in group if w[0] < cut + 0.25]
-    drop_left, drop_right = set(), set()
-    for a in left:
-        for b in right:
-            overlap = min(a[1], b[1]) - max(a[0], b[0])
-            if overlap <= 0 or a in drop_left or b in drop_right:
+
+    def candidates(groups):
+        found = []
+        for i, group in enumerate(groups):
+            for j, (start, end, text) in enumerate(group):
+                if end > cut - 0.25 and start < cut + 0.25:
+                    token = "".join(c for c in text.casefold() if c.isalnum()) or text.strip()
+                    found.append(((i, j), start, end, token))
+        return found
+
+    pairs = []
+    right = candidates(current)
+    for i, a, b, token in candidates(previous):
+        for j, c, d, other in right:
+            if token != other:
                 continue
-            a_core = min(a[1], cut) - a[0]
-            b_core = b[1] - max(b[0], cut)
-            a_text = "".join(c for c in a[2].casefold() if c.isalnum()) or a[2].strip()
-            b_text = "".join(c for c in b[2].casefold() if c.isalnum()) or b[2].strip()
-            if a_text == b_text:
-                if a_core >= b_core:
-                    drop_right.add(b)
-                else:
-                    drop_left.add(a)
-            elif overlap > 0.5 * min(a[1] - a[0], b[1] - b[0]):
-                owns_a = a_core >= (a[1] - a[0]) / 2
-                owns_b = b_core >= (b[1] - b[0]) / 2
-                if owns_b and not owns_a:
-                    drop_left.add(a)
-                elif owns_a and not owns_b:
-                    drop_right.add(b)
+            overlap = min(b, d) - max(a, c)
+            separate_owners = (a + b) / 2 < cut <= (c + d) / 2
+            if overlap <= 0 and (overlap < -0.025 or separate_owners):
+                continue
+            keep_left = min(b, cut) - a >= d - max(c, cut)
+            pairs.append((-overlap, abs((a + b) - (c + d)), i, j, keep_left))
+    # Pair each observation at most once, preferring actual temporal overlap.
+    # Two repetitions in either window therefore remain two in the transcript.
+    matched_left, matched_right = set(), set()
+    drop_left, drop_right = set(), set()
+    for _, _, i, j, keep_left in sorted(pairs):
+        if i in matched_left or j in matched_right:
+            continue
+        matched_left.add(i)
+        matched_right.add(j)
+        if keep_left:
+            drop_right.add(j)
+        else:
+            drop_left.add(i)
     for groups, dropped in ((previous, drop_left), (current, drop_right)):
-        for group in groups:
-            group[:] = [w for w in group if w not in dropped]
+        for i, group in enumerate(groups):
+            group[:] = [word for j, word in enumerate(group) if (i, j) not in dropped]
 
 
 def _transcribe(samples, ranges, turns, language, asr, progress):
@@ -377,8 +412,8 @@ def analyze(
     if model not in {"large-v3", "turbo"} or device not in {"cpu", "cuda", "auto"}:
         raise ValueError("認識モデルまたは実行デバイスが不正です。")
     progress("音声の準備", 0.0)
-    channel_count = _probe(source)
-    tracks = range(channel_count) if channels == "separate" else [None]
+    track = _probe(source)
+    tracks = range(track.channels) if channels == "separate" else [None]
     work.mkdir(parents=True, exist_ok=True)
     speakers = {}
     segments = []
@@ -386,7 +421,7 @@ def analyze(
     asr = None
     with TemporaryDirectory(dir=work) as temp:
         for n, channel in enumerate(tracks):
-            samples = _decode(source, Path(temp) / "audio.pcm", channel)
+            samples = _decode(source, Path(temp) / "audio.pcm", channel, track)
             duration = len(samples) / RATE
             ranges = _active_ranges(samples)
             if not ranges:
@@ -408,6 +443,14 @@ def analyze(
             segments.extend(_transcribe(samples, ranges, turns, language, asr, notify))
             del samples
     segments.sort(key=lambda r: (r["start"], r["end"], r["speaker"]))
+    if channels == "separate":
+        active = []
+        for row in segments:
+            active = [earlier for earlier in active if earlier["end"] > row["start"]]
+            for earlier in active:
+                if earlier["speaker"] != row["speaker"]:
+                    row["review"] = earlier["review"] = True
+            active.append(row)
     for i, row in enumerate(segments, start=1):
         row["id"] = i
         if row["speaker"] == "unknown":

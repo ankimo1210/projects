@@ -1,5 +1,7 @@
+import json
 import subprocess
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -58,6 +60,46 @@ def test_compressed_audio_is_resampled_and_measured_in_seconds(tmp_path, extensi
     assert result["segments"] == []
 
 
+@pytest.mark.parametrize("duration,accepted", [(2.0, True), (2.01, False)])
+def test_m4a_track_duration_distinguishes_aac_padding_from_real_excess(
+    tmp_path, monkeypatch, duration, accepted
+):
+    monkeypatch.setattr(engine, "MAX_SECONDS", 2)
+    source = wav(tmp_path / "input.wav", np.zeros(round(44100 * duration)), rate=44100)
+    encoded = tmp_path / "input.m4a"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", str(source), str(encoded)], check=True)
+    if accepted:
+        assert run(tmp_path, encoded)["duration"] == 2.0
+    else:
+        with pytest.raises(ValueError, match="2時間"):
+            run(tmp_path, encoded)
+
+
+def test_understated_aac_duration_still_bounds_real_decoded_sample_count(tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "MAX_SECONDS", 2)
+    source = wav(tmp_path / "input.wav", np.zeros(44100 * 8), rate=44100)
+    encoded = tmp_path / "input.m4a"
+    real_run = subprocess.run
+    real_run(["ffmpeg", "-v", "error", "-i", str(source), str(encoded)], check=True)
+    byte_counts = []
+
+    def run_with_understated_metadata(args, **kwargs):
+        result = real_run(args, **kwargs)
+        if args[0] == "ffprobe":
+            metadata = json.loads(result.stdout)
+            metadata["streams"][0]["duration_ts"] = 88200
+            result.stdout = json.dumps(metadata).encode()
+        elif args[0] == "ffmpeg":
+            byte_counts.append(Path(args[-1]).stat().st_size)
+        return result
+
+    monkeypatch.setattr(engine.subprocess, "run", run_with_understated_metadata)
+    with pytest.raises(ValueError, match="2時間"):
+        run(tmp_path, encoded)
+    assert len(byte_counts) == 1
+    assert 64000 < byte_counts[0] < 66000
+
+
 def test_word_assignment_preserves_short_overlapping_unknown_and_returning_speakers():
     turns = [
         engine.Turn(0, 2.2, "s0"),
@@ -104,6 +146,27 @@ def test_separate_channels_preserve_each_voice_and_original_times(tmp_path, monk
         (21.0, 22.0, "s0", False),
     ]
     assert len({r["id"] for r in result["segments"]}) == 2
+
+
+def test_separate_channels_flag_only_overlapping_speakers(tmp_path, monkeypatch):
+    samples = np.zeros((16000 * 4, 2), dtype=np.int16)
+    samples[8000:32000, 0] = 1000
+    samples[24000:48000, 1] = -1000
+    samples[48000:56000, 0] = 1000
+    path = wav(tmp_path / "voices.wav", samples)
+    monkeypatch.setattr(engine, "_load_asr", lambda *_: object())
+
+    def recognize(_model, clip, _language):
+        voiced = np.flatnonzero(clip)
+        yield [(voiced[0] / 16000, (voiced[-1] + 1) / 16000, "はい")]
+
+    monkeypatch.setattr(engine, "_recognize", recognize)
+    result = run(tmp_path, path, "separate")
+    assert [(r["start"], r["end"], r["speaker"], r["review"]) for r in result["segments"]] == [
+        (0.5, 2.0, "s0", True),
+        (1.5, 3.0, "s1", True),
+        (3, 3.5, "s0", False),
+    ]
 
 
 def test_mixed_stereo_uses_global_clusters_across_omitted_silence(tmp_path, monkeypatch):
@@ -156,3 +219,18 @@ def test_word_straddling_asr_cut_occurs_once_even_if_timestamps_drift(
     text = " ".join(r["text"].lower() for r in rows)
     assert text.count("thanks") == 1
     assert text.count("bye") == 1
+
+
+@pytest.mark.parametrize(
+    "left,right,expected",
+    [
+        ([(3.99, 4.08, "yes")], [(4.01, 4.20, "absolutely")], ["yes", "absolutely"]),
+        ([(3.82, 3.92, "no")], [(3.93, 4.03, "no")], ["no"]),
+        ([(3.82, 3.92, "no"), (3.94, 4.04, "no")], [(3.94, 4.05, "no")], ["no", "no"]),
+        ([(3.87, 3.98, "no")], [(3.99, 4.12, "no")], ["no", "no"]),
+    ],
+)
+def test_boundary_keeps_distinct_words_and_repetition(left, right, expected):
+    left, right = [left], [right]
+    engine._reconcile_cut(left, right, 4.0)
+    assert [word[2] for sentence in left + right for word in sentence] == expected
