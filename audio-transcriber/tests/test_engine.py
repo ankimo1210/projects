@@ -365,3 +365,55 @@ def test_fixed_language_cuts_in_silence_between_loud_and_quiet_voices():
     samples[int(20.2 * engine.RATE) : int(21.4 * engine.RATE)] = 0
     windows = list(engine._fixed_language_windows(samples, 0, len(samples)))
     assert 20.2 < windows[0][1] / engine.RATE < 21.4
+
+
+def test_known_count_uses_clustering_on_one_model_window_and_clips_padding(tmp_path, monkeypatch):
+    import sherpa_onnx
+
+    (tmp_path / "segmentation.onnx").touch()
+    (tmp_path / "embedding.onnx").touch()
+
+    def process(samples, callback):
+        # The native single-window path returns segmentation slots before clustering.
+        if len(samples) <= 10 * engine.RATE:
+            rows = [engine.Turn(i, i + 0.5, i) for i in range(3)]
+        else:
+            rows = [engine.Turn(1, 2, 0), engine.Turn(8, 10.2, 1), engine.Turn(10, 10.5, 2)]
+        return SimpleNamespace(sort_by_start_time=lambda: rows)
+
+    monkeypatch.setattr(
+        sherpa_onnx, "OfflineSpeakerDiarization", lambda config: SimpleNamespace(process=process)
+    )
+    actual = engine._diarize(
+        np.ones(160000, np.float32), tmp_path, lambda *_: None, speaker_count=2
+    )
+    assert actual == [engine.Turn(1, 2, 0), engine.Turn(8, 10, 1)]
+
+
+def test_native_excess_cannot_silently_assign_extra_labels(tmp_path, monkeypatch):
+    import sherpa_onnx
+
+    (tmp_path / "segmentation.onnx").touch()
+    (tmp_path / "embedding.onnx").touch()
+    rows = [engine.Turn(i, i + 0.5, i) for i in range(3)]
+    monkeypatch.setattr(
+        sherpa_onnx,
+        "OfflineSpeakerDiarization",
+        lambda config: SimpleNamespace(
+            process=lambda *a, **k: SimpleNamespace(sort_by_start_time=lambda: rows)
+        ),
+    )
+    with pytest.raises(ValueError, match="2人"):
+        engine._diarize(np.ones(200000, np.float32), tmp_path, lambda *_: None, speaker_count=2)
+
+
+def test_fewer_distinguishable_speakers_are_explained_without_extra_roles(tmp_path, monkeypatch):
+    source = wav(tmp_path / "short.wav", np.full(8000, 1000))
+    monkeypatch.setattr(engine, "_diarize", lambda *a, **kw: [engine.Turn(0.1, 0.4, 5)])
+    monkeypatch.setattr(engine, "_load_asr", lambda *_: object())
+    monkeypatch.setattr(engine, "_recognize", lambda *_: [[(0.1, 0.3, "yes")]])
+    result = engine.analyze(
+        source, tmp_path / "work", "en", "mixed", lambda *_: None, tmp_path, "turbo", "cpu", 3
+    )
+    assert result["speakers"] == {"s0": "話者A"}
+    assert "3人" in result["speaker_count_note"] and "1人" in result["speaker_count_note"]
