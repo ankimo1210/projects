@@ -170,8 +170,23 @@ def _diarize(compact, models, progress, speaker_count: int | None = None):
             last_percent = percent
         return 0
 
+    duration = len(compact) / RATE
+    if speaker_count is not None and len(compact) <= 10 * RATE:
+        # The pinned pyannote model's single 10 s window bypasses native
+        # clustering. One more sample invokes the recording-level clusterer.
+        compact = np.pad(compact, (0, 10 * RATE + 1 - len(compact)))
     result = diarizer.process(compact, callback=update)
-    return [Turn(float(t.start), float(t.end), int(t.speaker)) for t in result.sort_by_start_time()]
+    turns = []
+    for t in result.sort_by_start_time():
+        start, end = max(0.0, float(t.start)), min(duration, float(t.end))
+        if start < end:
+            turns.append(Turn(start, end, int(t.speaker)))
+    if speaker_count is not None and len({t.speaker for t in turns}) > speaker_count:
+        raise ValueError(
+            f"話者を指定の{speaker_count}人以内に区別できませんでした。"
+            "人数を確認するか、自動推定で再試行してください。"
+        )
+    return turns
 
 
 def _speaker_name(index):
@@ -515,10 +530,17 @@ def analyze(
         if row["speaker"] == "unknown":
             speakers["unknown"] = "話者不明"
     progress("完了", 1.0)
-    return dict(
+    result = dict(
         duration=duration,
         speakers=speakers,
         segments=segments,
         model=model,
         speaker_count=speaker_count,
     )
+    detected = len(speakers.keys() - {"unknown"})
+    if speaker_count is not None and detected < speaker_count:
+        result["speaker_count_note"] = (
+            f"指定は{speaker_count}人です。録音の発話から区別できたのは{detected}人です。"
+            "発話が短い場合や声が似ている場合は、複数人を区別できないことがあります。"
+        )
+    return result
