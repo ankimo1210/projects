@@ -10,6 +10,7 @@
 | ディレクトリ | 内容 |
 |---|---|
 | `econometrics_hf_ch1_ch7_jp/` | 『Econometrics of Financial High-Frequency Data』第1〜7章の日本語学習版（章別 Markdown + 全訳レポート + HTML 教科書） |
+| [algorithmic_hft_ja/](algorithmic_hft_ja/) | Carteaほか『Algorithmic and High-Frequency Trading』日英対訳PDFの無劣化圧縮手順と検証記録 |
 
 ## 構成の規約
 
