@@ -1,5 +1,5 @@
-model = "gpt-6.1-sol"
-model_reasoning_effort = "xhigh"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "max"
 approvals_reviewer = "user"
 plan_mode_reasoning_effort = "max"
 [projects."/home/kazumasa/projects"]
@@ -15,6 +15,8 @@ trust_level = "trusted"
 trust_level = "trusted"
 
 [tui]
+alternate_screen = "always"
+collapse_turn_details = true
 status_line = [
     "model-with-reasoning",
     "project-name",

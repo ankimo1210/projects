@@ -20,3 +20,4 @@
 - [Windows の GPU 応答停止と画面崩れ（2026-10-28）](2026-10-28-windows-gpu-timeout.md) — NVIDIA の LiveKernelEvent 141、ドライバー 621.01（10-25 導入）の既知の不具合と戻し先、WSL からの調べ方、再起動後の確認手順、写真バックアップのエラー調査の引継ぎ
 - [OpenAI と Anthropic API の検証と引き継ぎ（2026-11-01）](2026-11-01-openai-anthropic-api-handoff.md) — API の疎通・検索付き CPI 調査、残高照会の権限エラー、API と管理画面の確認結果の区別
 - [Claude Code で Fable にレビューを依頼する（2026-11-11）](2026-11-11-fable-review.md) — Opus と同じ引き継ぎ文書を使う Fable 5.2 のレビュー手順と `high` の指定
+- [WSL から Gemini を呼ぶ（2026-12-02）](2026-12-02-gemini-agy-wsl.md) — `agy` の非対話実行、Google ログイン、Bash のエイリアス
