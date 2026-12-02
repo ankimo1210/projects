@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "title": "Algorithmic and High-Frequency Trading — Japanese–English PDF",
+  "source": "Cartea, Jaimungal and Penalva, Algorithmic and High-Frequency Trading; previously reviewed bilingual PDF.",
+  "distribution": "Private study copy. This repository stores tools and validation metadata. The PDF files are held in private artifact storage.",
+  "date": "2026-12-03",
+  "code_commit": "cceb05a2b9391a974809147ca68fe6ffe3b45a85",
+  "parameters": {
+    "exact_outline_minimum_occurrences": 5,
+    "resource_names": "page-local, frequency ordered",
+    "flate_level": 12,
+    "jpeg": "lossless entropy recoding with coefficient and decoded-pixel verification"
+  },
+  "full_book_rerun": {
+    "input_bytes": 98240785,
+    "output_bytes": 43807191,
+    "same_sha256_as_distribution": true,
+    "distinct_shared_outlines": 21678,
+    "page_forms": 325,
+    "optimized_jpeg_streams": 1768,
+    "optimized_flate_streams": 26549,
+    "merged_resources": 1736
+  },
+  "environment": {
+    "platform": "Ubuntu (WSL)",
+    "qpdf": "11.9.0",
+    "pikepdf": "8.7.1",
+    "Pillow": "10.2.0"
+  },
+  "artifacts": [
+    {
+      "role": "reviewed_input",
+      "ref": "artifact:sha256:d030f9dd51662eecdac083095c092bde67e18afb00f5f8c196754f5589bddc7d",
+      "bytes": 98240785,
+      "mime_type": "application/pdf",
+      "restore_name": "cartea-reviewed.pdf"
+    },
+    {
+      "role": "optimized_output",
+      "ref": "artifact:sha256:41388aa2cec0d4dc6917be40eb3e122d0c575f9fe4c58e7e3403eca9789492ef",
+      "bytes": 43807191,
+      "mime_type": "application/pdf",
+      "restore_name": "cartea-optimized.pdf"
+    }
+  ],
+  "restore": {
+    "destination": "_data/algorithmic_hft_ja",
+    "source": "$PROJECTS_ARTIFACT_STORE/sha256/<first two digest characters>/<digest>",
+    "example_from_repository_root": "digest=41388aa2cec0d4dc6917be40eb3e122d0c575f9fe4c58e7e3403eca9789492ef; metadata_dir=_data/algorithmic_hft_ja; mkdir -p \"$metadata_dir\" && cp -n \"$PROJECTS_ARTIFACT_STORE/sha256/41/$digest\" \"$metadata_dir/cartea-optimized.pdf\" && printf \"%s  %s\\n\" \"$digest\" \"$metadata_dir/cartea-optimized.pdf\" | sha256sum --check"
+  },
+  "verification": {
+    "page_count": 646,
+    "japanese_section_pages": 325,
+    "original_section_pages": 321,
+    "mupdf_rgb_render_dpi": 144,
+    "pages_with_pixel_differences": 0,
+    "extracted_text_and_word_coordinates": "identical on all pages",
+    "page_geometry_rotation_labels": "identical on all pages",
+    "internal_links_matching_destinations_and_click_areas": 646,
+    "matching_outline_entries": 169,
+    "matching_extracted_image_page_memberships": 2751,
+    "pages_with_different_extracted_images": 0,
+    "poppler": {
+      "rgb_dpi": 216,
+      "matching_page_numbers": [
+        1,
+        42,
+        53,
+        122,
+        166,
+        232,
+        252,
+        303,
+        325,
+        362,
+        378,
+        447,
+        576,
+        627,
+        646
+      ]
+    },
+    "qpdf_check_exit_code": 0,
+    "storage": "Input and output read back and verified in primary and mirror artifact vaults. Optimized output independently downloaded from private Drive and verified against its SHA-256."
+  }
+}
