@@ -17,6 +17,7 @@
 - Verify in proportion to the change and follow repository-required checks. Report the result, relevant evidence, and anything not verified.
 - When attempts stop producing new evidence, reassess the approach. Ask for help when progress requires user input or additional authority.
 - For data analysis, define relevant assumptions, units, and metrics; check data quality and leakage; start with a simple baseline.
+- When invoking Google Gemini, use the Google Antigravity CLI (`agy`) in Ubuntu WSL. See `docs/knowledge/2026-12-02-gemini-agy-wsl.md` in the projects repository.
 
 ## Knowledge
 

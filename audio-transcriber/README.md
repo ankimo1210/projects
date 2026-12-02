@@ -2,6 +2,8 @@
 
 英語・日本語・中国語（普通話）の録音をPC内で処理し、時刻・話者・原文を並べるツール。WAV、MP3、M4Aの最長2時間に対応する。WindowsのブラウザーからUbuntu WSLの推論エンジンを使う。
 
+録音ごとの作業は[標準文字起こし手順](docs/transcription-workflow.md)に沿って進める。
+
 ## 起動
 
 WSLのリポジトリルートで初回にライブラリとモデルを準備する。音声の読み込みにはFFmpegとFFprobeを使用する。GPUで動かすにはCUDA 12用のcuBLASとcuDNN 9をWSLから読み込めることが必要。CPUで始める場合は下の起動コマンドを `uv run --no-sync audio-transcriber serve --device cpu` にする。[faster-whisperのGPU動作要件](https://github.com/SYSTRAN/faster-whisper#gpu)
