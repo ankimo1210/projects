@@ -21,3 +21,4 @@
 - [OpenAI と Anthropic API の検証と引き継ぎ（2026-11-01）](2026-11-01-openai-anthropic-api-handoff.md) — API の疎通・検索付き CPI 調査、残高照会の権限エラー、API と管理画面の確認結果の区別
 - [Claude Code で Fable にレビューを依頼する（2026-11-11）](2026-11-11-fable-review.md) — Opus と同じ引き継ぎ文書を使う Fable 5.2 のレビュー手順と `high` の指定
 - [WSL から Gemini を呼ぶ（2026-12-02）](2026-12-02-gemini-agy-wsl.md) — `agy` の非対話実行、Google ログイン、Bash のエイリアス
+- [数式の多い教科書の英日翻訳とPDF化（2026-12-04）](2026-12-04-technical-book-translation-pdf.md) — OCRの原画照合、式番号を保つ組版、対訳版と日本語読書版の軽量化・検証
