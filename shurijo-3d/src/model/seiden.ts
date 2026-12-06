@@ -1,7 +1,7 @@
 // 首里城正殿: 木造二重三階建て・入母屋造・本瓦葺, 桁行11間・梁間7間,
 // 正面中央5間庇及び3間向拝付き. The two corridors that join its sides are here too.
 import * as THREE from "three";
-import { BAYS_X, BAYS_Z, CORRIDORS, ELEV, FRONT, KOHAI, KOHAI_PROJ, LOWER_D, SEIDEN, WALL } from "../dims";
+import { BAYS_X, BAYS_Z, CORRIDORS, ELEV, FRONT, KOHAI, KOHAI_PROJ, LOWER_D, RIDGE_DRAGON, SEIDEN, WALL } from "../dims";
 import { crownDragon, dragonPillar, reliefDragon, ridgeDragon } from "./dragon";
 import type { Mats } from "./materials";
 import { buildGableRoof, buildIrimoya, buildSkirtRoof, cloudTile, ridge, SIDES, stripGeometry, type Side } from "./roofs";
@@ -15,6 +15,7 @@ const UZ = SEIDEN.upperD / 2;
 const P = SEIDEN.platformH;
 const FLOOR = WALL.floor;
 const Z_KOHAI = HZ + KOHAI_PROJ;
+const KARAHAFU_RIDGE_BACK = UZ + 0.4;
 /** front edge of the 基壇, where the stair begins */
 export const PLATFORM_FRONT = Z_KOHAI + 1.9;
 const STEPS = 10;
@@ -359,7 +360,7 @@ function buildKarahafu(M: Mats): THREE.Group {
     }
     if (Math.abs(i - nDisc / 2) % 5 === 3) cloudTile(b, M, V(x, yk(x) - BAND * 0.46, zF + 0.07), front, 1.0);
   }
-  ridge(b, M, [V(0, yk(0) + 0.02, zB + 0.4), V(0, yk(0) + 0.02, (zB + zF) / 2), V(0, yk(0) + 0.02, zF - 0.6)], 0.4, 0.4);
+  ridge(b, M, [V(0, yk(0) + 0.02, KARAHAFU_RIDGE_BACK), V(0, yk(0) + 0.02, (zB + zF) / 2), V(0, yk(0) + 0.02, zF - 0.6)], 0.4, 0.4);
 
   // 妻飾 on a white ground
   const zT = Z_KOHAI + 0.22;
@@ -447,19 +448,21 @@ export function buildSeiden(M: Mats): THREE.Group {
     eHX: UX + 1.9, eHZ: UZ + 1.9, yEave: ELEV.upperEave,
     rise: ELEV.ridgeTop - ELEV.upperEave + 0.15 - ridgeH - 0.4 * ridgeW,
     a: 0.6, lift: 0.75, tb: 0.62, hipX: FRONT.ridgeHalf, kerabaX: FRONT.ridgeHalf + 1.5,
-    pitch: 0.24, tileLen: 0.18, steps: 26, ridgeW, ridgeH,
+    pitch: 0.24, tileLen: 0.18, steps: 26, ridgeW, ridgeH, seidenOnigawara: true,
   }, M.lacquer, "seiden/roof-upper");
   seiden.add(upper.group, buildKarahafu(M));
 
-  // 龍頭棟飾: the two on the 大棟 rear up at its ends and look inward at each other;
-  // the third looks straight out from the crown of the 唐破風
-  const xd = upper.ridgeHalf - 1.95;
-  const yd = upper.ridgeTopY - 0.12;
-  seiden.add(
-    placed("seiden/ridge-dragon-north", ridgeDragon(M), -xd, yd, 0, Math.PI / 2),
-    placed("seiden/ridge-dragon-south", ridgeDragon(M), xd, yd, 0, -Math.PI / 2),
-    placed("seiden/ridge-dragon-karahafu", crownDragon(M), 0, KOHAI.roofCrown - 0.12, Z_KOHAI + 1.1, 0),
-  );
+  // The round cap passes between the two jaw rims, 0.27 m above the ceramic's base.
+  // The sources establish an A/Un pair; the assignment to north/south is provisional.
+  for (const s of [-1, 1]) {
+    const g = ridgeDragon(M, "seiden/ridge-dragon-" + (s < 0 ? "north" : "south"), s > 0);
+    g.position.set(s * (upper.ridgeHalf - RIDGE_DRAGON.length / 2), ELEV.dragonTop - RIDGE_DRAGON.height, 0);
+    g.rotation.y = -s * Math.PI / 2;
+    seiden.add(g);
+  }
+  const crown = crownDragon(M);
+  crown.position.set(0, KOHAI.roofCrown + 0.12, KARAHAFU_RIDGE_BACK);
+  seiden.add(crown);
 
   // 大龍柱: facing each other, as in the 寸法記 and both reconstructions; 阿形 on the right
   const zd = STAIR_FOOT - 0.3;
