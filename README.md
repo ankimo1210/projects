@@ -57,7 +57,7 @@
 | eagle | Apollo AGC と月着陸のシミュレーション | [README](eagle/README.md) | プレイ可能な Alpha | yaAGC / Rust / Web | Rust / TypeScript / yaAGC |
 | komorebi-3d | 喫茶店ジオラマの 3D 制作 | [README](komorebi-3d/README.md) | Blender 描画確認・UE 確認待ち | Blender / Unreal Engine | Blender / Unreal Engine / Python |
 | tokyo_subway_3d | 地下鉄の標高を再現する 3D ビューア | [README](tokyo_subway_3d/README.md) | 可視化作品 | 独立 | Python / deck.gl / MapLibre |
-| nbody-gpu | GPU による N 体計算と 3D 可視化 | [README](nbody-gpu/README.md) | Phase 0–2 実装済み | NVIDIA CUDA が必要 | CuPy / VisPy |
+| nbody-gpu | GPU による N 体計算と 3D 可視化、銀河の遊び場 | [README](nbody-gpu/README.md) | Phase 0–2 と銀河の遊び場を実装済み | NVIDIA CUDA が必要 | CuPy / VisPy |
 
 ### 個人データ・開発環境・AI 評価（7件）
 

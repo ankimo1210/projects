@@ -16,21 +16,59 @@ src/nbody/
   forces.py            # CuPy RawKernel: tile-based O(N^2) (production)
   forces_bh.py         # Barnes-Hut traversal on LBVH (works, but slower than O(N^2) on this GPU)
   integrator.py        # leapfrog (kick-drift-kick)
-  initial_conditions.py# Plummer sphere, two-body circular
-  simulation.py        # Simulation class (holds device state)
+  initial_conditions.py# Plummer sphere, two-body circular, uniform sphere
+  simulation.py        # Simulation class (device state, group mass scales, damping, reverse)
+  profiles.py          # Hernquist and exponential-disk formulas and samplers
+  galaxy.py            # equilibrium disk + bulge + halo galaxy (after Hernquist 1993)
+  appearance.py        # per-star colour and luminosity
+  density.py           # local crowding on a grid (appearance only)
+  presets.py           # the five starting arrangements
   octree/
     morton.py          # 30-bit Morton codes + Z-order sort
     lbvh.py            # Karras 2012 parallel radix tree
     multipole.py       # bottom-up mass / COM / BBox propagation
 src/viz/
-  renderer.py          # VisPy SceneCanvas + Markers
-  app.py               # sim <-> render loop
+  renderer.py          # (legacy demo) VisPy SceneCanvas + Markers
+  app.py               # (legacy demo) sim <-> render loop
+  session.py           # play session: pause, rebuild, slider values (no window toolkit)
+  params.py            # slider ranges and mappings (no window toolkit)
+  galaxy_visual.py     # coloured additive point sprites
+  photo_math.py        # reference formulas of the pipeline (NumPy)
+  postprocess.py       # HDR, dust extinction, bloom, tone mapping
+  galaxy_canvas.py     # 3D view fed with arrays
+  play_canvas.py       # 3D view driven by a Session
+  camera.py            # orbit / fly camera rig
+  panel.py, window.py  # Qt control panel, window, keys, frame loop
+  gl_env.py, paths.py  # NVIDIA-on-WSLg GL setup; output locations
 scripts/
   check_env.py         # CUDA / CuPy / VisPy sanity
-  run_demo.py          # interactive demo entry
+  play.py              # galaxy playground entry
+  snapshot.py          # save fixed scenes as PNG
+  measure_fps.py       # frame time breakdown (--play measures the real window)
+  run_demo.py          # legacy demo entry
   bench.py             # direct vs BH benchmark
-tests/                 # 21 tests across Kepler, energy, Morton, LBVH, multipole, BH
+tests/                 # the original 21 tests plus galaxy, presets, session, pipeline, window
+docs/STATUS.md         # progress, measurements, gate records, manual checklist
 ```
+
+## Testing notes
+
+- Tests that open a window (pipeline pixels, panel, keys) are marked `gui` and
+  run only with `NBODY_GUI_TESTS=1`. Call `viz.gl_env.prefer_discrete_gpu()`
+  before importing vispy, or WSLg draws with the CPU.
+- In a git worktree the shared `.venv` still points at the main checkout's
+  `src`; prefix commands with `PYTHONPATH=<worktree>/nbody-gpu/src`.
+- Generated pictures and measurements go to `$NBODY_DATA_DIR`, by default
+  `<repository root>/_data/nbody-gpu/` (outside Git).
+- `vispy` gotchas met here: `FrameBuffer.read()` does not bind the buffer;
+  an `app.Timer` not kept in a variable never fires; closing a canvas that is
+  embedded in a Qt window as well as the window crashes; Qt consumes Tab
+  before vispy sees it; a canvas already has an `fps` attribute.
+- After each draw the Qt backend rewrites the window's alpha with the current
+  clear colour. A draw handler that replaces the scene draw must leave the
+  clear colour opaque, or the view is invisible on Wayland (WSLg). Check what
+  is on screen with `canvas.native.grabFramebuffer()`, alpha included — reading
+  the GL buffer inside the draw handler does not show this.
 
 ## Performance notes (RTX 5080, May 2026)
 

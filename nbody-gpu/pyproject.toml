@@ -32,3 +32,7 @@ target-version = "py312"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "gui: needs a display; runs only with NBODY_GUI_TESTS=1",
+    "slow: long GPU run",
+]

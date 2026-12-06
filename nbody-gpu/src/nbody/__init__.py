@@ -1,4 +1,15 @@
-from .simulation import Simulation
+from .galaxy import GalaxyParams, build_galaxy
 from .initial_conditions import plummer_sphere, two_body_circular
+from .presets import DEFAULT_PRESET, PRESETS, InitialState
+from .simulation import Simulation
 
-__all__ = ["Simulation", "plummer_sphere", "two_body_circular"]
+__all__ = [
+    "DEFAULT_PRESET",
+    "PRESETS",
+    "GalaxyParams",
+    "InitialState",
+    "Simulation",
+    "build_galaxy",
+    "plummer_sphere",
+    "two_body_circular",
+]
