@@ -72,6 +72,7 @@ PY := $(CURDIR)/.venv/bin/python
 test-extra:
 	cd WSET && $(MAKE) --no-print-directory test-python PYTHON=$(PY)
 	cd WSET/wset_l3_question_corpus && env -u VIRTUAL_ENV uv run --extra dev pytest -q
+	cd coding-eval && env -u VIRTUAL_ENV uv run --extra dev pytest -q
 	cd aisan_lbo_case && $(PY) -m pytest tests -q
 	cd interactive-email-demo && $(PY) -m unittest discover -s tests
 	$(PY) -m unittest discover -s komorebi-3d/tests

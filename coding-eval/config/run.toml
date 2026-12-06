@@ -1,0 +1,46 @@
+# Run settings. Every key is spelled out here, with the same value as its default in
+# coding_eval.config.RunSettings; a key left out of this file falls back to that default.
+
+# Limits per task, the same for every condition (the Artificial Analysis setup).
+step_limit = 500 # model calls
+active_time_limit_sec = 28800 # 8 hours of active time; time spent paused does not count
+
+# Runs proceed only inside [night_start, night_end) in `tz`; outside it, running tasks pause.
+night_start = 00:00:00
+night_end = 08:00:00
+tz = "Asia/Tokyo"
+
+# Stop a provider for the week once this measurement has used this many points of its weekly
+# quota (25 = 25% of the weekly allowance); the rest waits for the next week.
+weekly_cap_points = 25.0
+
+concurrency = 2 # tasks in parallel (harbor --n-concurrent)
+
+# A chart point is drawn hollow when more than this share of its calls lack token usage.
+hollow_missing_usage_frac = 0.05
+
+# Bootstrap confidence intervals (resampling tasks).
+bootstrap_resamples = 10000
+seed = 20261103
+
+# Restarts of a run that ended for an infrastructure reason before its task is excluded.
+invalid_retry_limit = 2
+
+# Raw data (job output, ledger, state, secrets). Never inside the repository or a worktree.
+data_root = "~/projects/_data/coding-eval"
+
+# Fallback weekly cap, in runs, for a provider whose CLI reports no quota data. Left unset (no
+# cap by runs): Codex reports its weekly used_percent with every request, in the token_count
+# events of its session rollout file (docs/interfaces.md section 5), so the quota is counted in
+# points as for Claude.
+# codex_weekly_run_cap = <runs per week>
+
+# The pinned CLI executables (R40, R21): copies of the versions recorded in docs/interfaces.md
+# section 0.1, launched directly, so that no update changes the CLI under measurement.
+claude_binary = "~/projects/_data/coding-eval/bin/claude-2.1.317"
+codex_binary = "~/projects/_data/coding-eval/bin/codex-0.164.0"
+
+# The least one model call is taken to add to a quota window, in percentage points (R49). The
+# readings come in whole points; an episode takes the larger of this and the largest rise it has
+# seen between two five-hour readings. Raise it if the pilot shows larger steps.
+max_step_floor_pct = 1.0
