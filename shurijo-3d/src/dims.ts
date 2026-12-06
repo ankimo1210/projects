@@ -3,7 +3,7 @@
 // right when facing the Seiden (south), Y is up, y = 0 is the Una pavement.
 //
 // Every number carries its provenance:
-//   SOURCE   — stated in 沖縄総合事務局「前回復元時の首里城正殿等の設計（概要）」(2020)
+//   SOURCE   — published in the 2020 design overview or the source named at the declaration
 //   DERIVED  — computed from SOURCE numbers
 //   DRAWING  — scaled off the elevation "正殿の各部名称" in the same document
 //              (51.1 px/m, calibrated on the two 桁行 values)
@@ -27,6 +27,15 @@ export const SEIDEN = {
   /** SOURCE 大龍柱の高さ 一丈二寸五分 */
   dragonPillarH: 3.106,
 } as const;
+
+// SOURCE 沖縄県「焼物ワーキング部会の検討状況」資料3 (2025年9月), pp.3–5.
+// https://www.pref.okinawa.jp/_res/projects/default_project/_page_/001/012/866/03yakimono.pdf
+// Approximate fired dimensions in metres. Length runs along the ridge.
+export const RIDGE_DRAGON = { length: 3.2, width: 0.9, height: 1.6 } as const;
+export const KARAHAFU_DRAGON = { length: 2.4, width: 1.0, height: 1.8, bodyLength: 4.9 } as const;
+// p.5 gives a nominal metre and a 40 mm difference. Use 1.00 m for 吽形.
+// Count: 沖縄県展示パネル「Onigawara tile」 (docs/STATUS.md [S3]).
+export const ONIGAWARA = { length: 0.72, width: 0.59, height: 1.0, openHeightDelta: 0.04, count: 4 } as const;
 
 /** DERIVED 下層の梁間: 1階床面積 ÷ 桁行 (7 bays). */
 export const LOWER_D = Math.round((SEIDEN.floor1Area / SEIDEN.lowerW) * 1000) / 1000; // 17.978

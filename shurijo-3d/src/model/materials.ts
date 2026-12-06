@@ -33,8 +33,9 @@ export function makeMaterials() {
     redTile: std("red-sen", 0x964630, 0.9, 0, T.redTileTex()),
     dragonColumn: std("gold-dragon-column", 0x9a2318, 0.45, 0.15, T.dragonColumnTex()),
     ranma: std("ranma", 0x6b5a2a, 0.45, 0.4, T.ranmaTex(), D),
-    // glazed pottery of the 龍頭棟飾
-    glazeSkin: std("glaze-ochre", 0xc9a548, 0.35, 0.1),
+    // The installed heads have a pale ochre glaze, the lions a deeper amber-brown.
+    glazeSkin: std("glaze-ochre", 0xaa9058, 0.35, 0.1),
+    glazeAmber: std("glaze-amber", 0x80462a, 0.31, 0.1),
     glazeGreen: std("glaze-green", 0x2f6f5b, 0.35, 0.1),
     glazeWhite: std("glaze-white", 0xefe9da, 0.35),
     glazeBlack: std("glaze-black", 0x15120f, 0.3),
@@ -59,7 +60,7 @@ export function makeMaterials() {
     railStone: std("sandstone-rail", 0x595a50, 0.93),
     dragonStone: std("sandstone-dragon", 0x62645a, 0.9, 0, T.scaleTex("#66685d", "#3f413a")),
     dragonStonePlain: std("sandstone-dragon-plain", 0x62645a, 0.9),
-    glazeScale: std("glaze-scales", 0xb88a3a, 0.4, 0.1, T.scaleTex("#c1923c", "#7a5520")),
+    glazeScale: std("glaze-scales", 0x9c8156, 0.4, 0.1, T.scaleTex("#9c8156", "#705b3b")),
     glazeBlue: std("glaze-blue", 0x2b5ea8, 0.3),
     red: bays("red", T.RED, 100, 0x96241a),
     plainWood: bays("wood", T.WOOD, 200, 0x7a5a3d),

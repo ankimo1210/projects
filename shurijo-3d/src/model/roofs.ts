@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Mats } from "./materials";
+import { buildOnigawara } from "./onigawara";
 import { Batch, clamp01, lerp, sweepBox, tube, xf } from "./util";
 
 /** Roof section: f(0) = 0 at the eave, f(1) = 1 at the top; `a` < 1 makes it concave (照り). */
@@ -296,7 +297,6 @@ export function buildSkirtRoof(M: Mats, sp: SkirtSpec, name: string): THREE.Grou
       const dir = tip.clone().sub(pts[pts.length - 2]!).setY(0).normalize();
       pts.push(tip.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, 0.22, 0)));
       ridge(b, M, pts, 0.42, 0.36);
-      onigawara(b, M, tip.x + dir.x * 0.42, tip.y + 0.5, tip.z + dir.z * 0.42, Math.atan2(dir.x, dir.z), 0.75);
     }
   }
   group.add(mesh(`${name}/tiles`, tiles, M.roofTile), mesh(`${name}/soffit`, under, M.soffit), b.build(`${name}/trim`));
@@ -327,6 +327,8 @@ export interface IrimoyaSpec {
   /** 大棟 section */
   ridgeW: number;
   ridgeH: number;
+  /** Install the four measured lion tiles of the Seiden on its descending ridges. */
+  seidenOnigawara?: boolean;
 }
 
 export interface Irimoya {
@@ -419,10 +421,19 @@ export function buildIrimoya(M: Mats, spIn: IrimoyaSpec, gableMat: THREE.Materia
       const dir = tip.clone().sub(pts[pts.length - 2]!).setY(0).normalize();
       pts.push(tip.clone().addScaledVector(dir, 0.4).add(new THREE.Vector3(0, 0.25, 0)));
       ridge(b, M, pts, 0.42, 0.36);
-      onigawara(b, M, tip.x + dir.x * 0.45, tip.y + 0.52, tip.z + dir.z * 0.45, Math.atan2(dir.x, dir.z), 0.8);
-      // a larger face where the 降棟 ends and the 隅棟 begins
       const foot = pts[6]!;
-      onigawara(b, M, foot.x + sx * 0.05, foot.y + 0.36, foot.z + (side === "front" ? 0.3 : -0.3), side === "front" ? 0 : Math.PI, 1.1);
+      if (sp.seidenOnigawara) {
+        // Each opposing façade carries one pair. Their handedness is provisional.
+        const open = sx > 0;
+        const lion = buildOnigawara(M, `seiden/onigawara-${side}-${open ? "a" : "un"}`, open);
+        lion.rotation.y = HEADING[side];
+        lion.position.copy(foot);
+        lion.position.y += 0.29;
+        group.add(lion);
+      } else {
+        onigawara(b, M, tip.x + dir.x * 0.45, tip.y + 0.52, tip.z + dir.z * 0.45, Math.atan2(dir.x, dir.z), 0.8);
+        onigawara(b, M, foot.x + sx * 0.05, foot.y + 0.36, foot.z + (side === "front" ? 0.3 : -0.3), HEADING[side], 1.1);
+      }
     }
   }
 
