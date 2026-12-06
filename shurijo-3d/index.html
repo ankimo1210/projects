@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>首里城 正殿 3D</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #9db8d6; font-family: "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; }
+      canvas#view { display: block; width: 100vw; height: 100vh; }
+      #panel { position: fixed; left: 16px; top: 16px; padding: 12px 14px; background: rgba(20, 12, 10, 0.72); color: #f3ead8; border-radius: 6px; max-width: 320px; }
+      #panel h1 { margin: 0 0 2px; font-size: 18px; letter-spacing: 0.08em; }
+      #panel p { margin: 0 0 10px; font-size: 12px; opacity: 0.8; }
+      #views { display: flex; flex-wrap: wrap; gap: 6px; }
+      button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid rgba(243, 234, 216, 0.4); border-radius: 4px; background: rgba(150, 36, 26, 0.75); color: #f3ead8; cursor: pointer; }
+      button:hover, button[aria-pressed="true"] { background: #b5321f; }
+      #export { margin-top: 10px; background: rgba(60, 50, 40, 0.8); }
+      #stats { margin-top: 8px; font-size: 11px; opacity: 0.7; }
+      #help { position: fixed; right: 16px; bottom: 14px; font-size: 12px; color: #f3ead8; background: rgba(20, 12, 10, 0.55); padding: 6px 10px; border-radius: 4px; }
+      body.bare #panel, body.bare #help { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="panel">
+      <h1>首里城 正殿</h1>
+      <p>令和の復元（2026年11月完成）の姿をコードで造形</p>
+      <div id="views"></div>
+      <button id="export" type="button">GLB を書き出す</button>
+      <div id="stats"></div>
+    </div>
+    <div id="help">ドラッグ: 回転 ／ ホイール: ズーム ／ 右ドラッグ: 移動</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
