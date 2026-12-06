@@ -3,7 +3,7 @@
 // right when facing the Seiden (south), Y is up, y = 0 is the Una pavement.
 //
 // Every number carries its provenance:
-//   SOURCE   — stated in 沖縄総合事務局「前回復元時の首里城正殿等の設計（概要）」(2020)
+//   SOURCE   — published in the 2020 design overview or the source named at the declaration
 //   DERIVED  — computed from SOURCE numbers
 //   DRAWING  — scaled off the elevation "正殿の各部名称" in the same document
 //              (51.1 px/m, calibrated on the two 桁行 values)
@@ -27,6 +27,15 @@ export const SEIDEN = {
   /** SOURCE 大龍柱の高さ 一丈二寸五分 */
   dragonPillarH: 3.106,
 } as const;
+
+// SOURCE 沖縄県「焼物ワーキング部会の検討状況」資料3 (2025年9月), pp.3–5.
+// https://www.pref.okinawa.jp/_res/projects/default_project/_page_/001/012/866/03yakimono.pdf
+// Approximate fired dimensions in metres. Length runs along the ridge.
+export const RIDGE_DRAGON = { length: 3.2, width: 0.9, height: 1.6 } as const;
+export const KARAHAFU_DRAGON = { length: 2.4, width: 1.0, height: 1.8, bodyLength: 4.9 } as const;
+// p.5 gives a nominal metre and a 40 mm difference. Use 1.00 m for 吽形.
+// Count: 沖縄県展示パネル「Onigawara tile」 (docs/STATUS.md [S3]).
+export const ONIGAWARA = { length: 0.72, width: 0.59, height: 1.0, openHeightDelta: 0.04, count: 4 } as const;
 
 /** DERIVED 下層の梁間: 1階床面積 ÷ 桁行 (7 bays). */
 export const LOWER_D = Math.round((SEIDEN.floor1Area / SEIDEN.lowerW) * 1000) / 1000; // 17.978
@@ -52,6 +61,42 @@ export const ELEV = {
   dragonTop: 18.3,
 } as const;
 
+/**
+ * DRAWING + PHOTO levels of the front wall, above the Una pavement. Read from a
+ * photograph of the 1992 building and tied to the drawing's eave height; good
+ * to about ±0.2 m.
+ */
+export const WALL = {
+  /** the floor stands two steps above the 基壇 */
+  floor: SEIDEN.platformH + 0.36,
+  /** 1F 障子窓 and the doors, above a sill */
+  win1Bottom: 2.6,
+  win1Top: 4.68,
+  /** 霧除: the plank apron between the two rows of windows */
+  hoodBottom: 4.72,
+  hoodTop: 5.88,
+  /** 2F 連子窓 run from the top of the hood */
+  win2Top: 7.22,
+  top: 8.0,
+} as const;
+
+/** DRAWING + PHOTO levels of the 向拝 and 唐破風. */
+export const KOHAI = {
+  columnTop: 6.5,
+  /** 透欄間 frieze between the two beams */
+  friezeBottom: 7.0,
+  friezeTop: 7.4,
+  /** foot of the 妻飾 */
+  gableBase: 7.65,
+  /** underside of the 破風板 at the ends of the 唐破風 */
+  roofEnd: 7.6,
+  /** tile surface at its crown */
+  roofCrown: 10.5,
+  /** the front edge: a deep plastered band above the 破風板 */
+  vergeBand: 0.82,
+  vergeBoard: 0.42,
+} as const;
+
 /** DRAWING plan positions on the front. */
 export const FRONT = {
   /** half-width of the stone stair at the top and at the foot (末広がり) */
@@ -59,14 +104,28 @@ export const FRONT = {
   stairFootHalf: 3.9,
   /** 大龍柱 stand this far either side of the axis */
   dragonX: 4.65,
-  /** half-width of the 唐破風 roof */
-  karahafuHalf: 5.95,
+  /** half-width of the 唐破風 roof (drawing 5.95, photograph 6.6) */
+  karahafuHalf: 6.3,
   /** half-width of the 5-bay 庇 including its eaves */
   hisashiHalf: 8.4,
-  /** half-length of the 大棟 between the 降棟 */
-  ridgeHalf: 9.6,
+  /** half-length of the 大棟 between the 降棟 (drawing 9.6, photograph 9.0) */
+  ridgeHalf: 9.3,
   /** height of the 台石 under each 大龍柱 */
   dragonBaseH: 1.1,
+  /** PHOTO half-width of the 基壇, which runs on past the corners of the building */
+  platformHalf: 17.0,
+} as const;
+
+/**
+ * PHOTO the two corridors that join the Seiden's sides (両廊下), 切妻造. Lengths and
+ * heights are scaled off the photograph; the depths follow the published 梁間
+ * (2 間 and 1 間) at an assumed 2.6 m bay.
+ */
+export const CORRIDORS = {
+  north: { len: 9.0, depth: 5.2 },
+  south: { len: 10.1, depth: 3.4 },
+  wallH: 5.3,
+  roofRise: 1.6,
 } as const;
 
 /** 御庭: 東西約40m・南北約44m (沖縄県資料). The real plan is an irregular quadrilateral; modelled as a rectangle. */
