@@ -4,7 +4,7 @@
 
 ## プロジェクト一覧
 
-51件の現役プロジェクトを目的別に案内します（一覧の件数は2026-11-23時点）。「状態」は各 README と
+67件の現役プロジェクトを目的別に案内します（2026-12-06時点）。「状態」は各 README と
 [整理計画](docs/superpowers/plans/2026-09-27-workspace-cleanup.md) に基づく位置づけで、
 今回すべてを実行検証したという意味ではありません。
 個人データを扱うものも、ここではツールの目的と公開文書だけを案内します。
@@ -39,7 +39,7 @@
 | analytics | 数学・統計・ML の体験型教材群 | [README](analytics/README.md)・[統合ポータル](analytics/report/README.md) | 教材シリーズ | 10冊の Python メンバーと SDE Web 教材 | Python / Jupyter Book / Plotly / TypeScript |
 | finance-learning-site | 日本語の金融工学入門サイト「Folio」（複利・分散・オプション） | [README](finance-learning-site/README.md) | 静的サイト・未配信 | johnhull（入門の前段） | HTML / JavaScript / Node.js (stdlib) |
 
-### ゲーム・シミュレーター・体験アプリ（14件）
+### ゲーム・シミュレーター・体験アプリ（17件）
 
 | プロジェクト | 目的 | 入口 | 状態 | 後継・関連 | スタック |
 |---|---|---|---|---|---|
@@ -50,6 +50,7 @@
 | monster_gate | カードと MP を使うローグライク | [README](monster_gate/README.md) | Web ゲーム | 独立 | TypeScript / pnpm / Vite |
 | shionagi-2am | 汐凪市 午前2時: 肩越し視点の短編 3D サバイバルホラー | [README](shionagi-2am/README.md) | Web 短編ゲーム | 独立 | TypeScript / pnpm / Vite / Three.js |
 | shurijo-3d | 首里城 正殿・御庭のプロシージャル 3D モデル | [README](shurijo-3d/README.md) | 3D モデル・ビューア | 独立 | TypeScript / pnpm / Vite / Three.js |
+| stage-petal-sim | 舞台・花道の花吹雪を試す | [README](stage-petal-sim/README.md) | ローカルブラウザーシミュレーター | 独立 | JavaScript / Canvas |
 | EitanQuest | iPhone 向け英単語クイズ | [README](EitanQuest/README.md) | iOS MVP | Xcode が必要 | Swift / SwiftUI / SwiftData |
 | NeonThread | 発光ラインを操作する無限ランゲーム | [README](NeonThread/README.md) | iOS アプリ | Xcode が必要 | Swift / SwiftUI + SpriteKit |
 | WSET | CruNote: WSET のオフライン学習 | [README](WSET/README.md) | iOS アプリ | Xcode・独立 uv の問題コーパス | Swift / SwiftUI（問題コーパス生成は Python） |
@@ -60,7 +61,7 @@
 | tokyo_subway_3d | 地下鉄の標高を再現する 3D ビューア | [README](tokyo_subway_3d/README.md) | 可視化作品 | 独立 | Python / deck.gl / MapLibre |
 | nbody-gpu | GPU による N 体計算と 3D 可視化、銀河の遊び場 | [README](nbody-gpu/README.md) | Phase 0–2 と銀河の遊び場を実装済み | NVIDIA CUDA が必要 | CuPy / VisPy |
 
-### 個人データ・開発環境・AI 評価（7件）
+### 個人データ・開発環境・AI 評価（8件）
 
 | プロジェクト | 目的 | 入口 | 状態 | 後継・関連 | スタック |
 |---|---|---|---|---|---|
@@ -71,8 +72,9 @@
 | agent-profiler | エージェント実行の観測・保存・分析 | [README](agent-profiler/README.md) | TUI / CLI | Codex CLI / Claude Code | Python / Textual |
 | agentic-setup | エージェント・端末設定の復元用バックアップ | [README](agentic-setup/README.md) | 稼働設定と同期済み（2026-10-17） | 共有知識は docs/knowledge | Markdown / Shell / JSON / TOML |
 | quant-agent-benchmark | 定量研究・開発エージェントの評価 | [README](quant-agent-benchmark/README.md) | ベンチ・評価結果を保存 | agent-profiler（関連テーマ） | Python |
+| coding-eval | コーディングエージェントを再現可能な条件で評価 | [README](coding-eval/README.md) | 評価ランナー | 独立 uv プロジェクト | Python / Harbor |
 
-### 学習ラボ・単発の成果（10件）
+### 学習ラボ・単発の成果（22件）
 
 完成した小さな作品も成果として見える位置に残します。更新日だけではアーカイブしません。
 

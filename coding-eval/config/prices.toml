@@ -1,0 +1,50 @@
+# Versioned API price table, read by coding_eval.pricing.
+# USD per 1,000,000 tokens, standard processing (not Batch, Fast, Flex or regional processing).
+#
+# To record a price change, append a [[price]] block for the model with a later `effective`
+# date. Do not edit an old block: older runs are re-priced from the version that was in force on
+# their day (pricing.price_on). Two versions of a model must not share an `effective` date.
+#
+# `effective` below is the day the version was first recorded (2026-11-03, when the official
+# pages were read), not a date the vendors announced: neither pricing page states one.
+
+# Claude Opus 5.5
+#
+# Not modelled by pricing.cost_usd: Opus 5.5 has no long-context tier. The whole 1M-token context
+# is billed at the rates below (pricing page, "Long context pricing").
+[[price]]
+model = "claude-opus-5-5"
+effective = 2026-11-03
+source_url = "https://platform.claude.com/docs/en/about-claude/pricing"
+retrieved = 2026-11-03
+input = 4.00
+cache_read = 0.20
+cache_write_5m = 5.00
+cache_write_1h = 8.00
+output = 20.00
+
+# GPT-6.1 Sol
+#
+# The price fields are named after Anthropic's cache lifetimes. For OpenAI, cache_write_5m holds
+# the 30-minute cache-write price (2.50) and cache_write_1h holds the 12-hour one (5.00).
+#
+# Codex sends no `prompt_cache_options` (docs/interfaces.md section 6), so only the 30-minute write
+# can apply to a Codex run: cache_write_5m (2.50). The 12-hour price, cache_write_1h (5.00), needs
+# `ttl: "12h"` on the request and never applies to Codex runs. Real Codex usage reports 0 cache
+# writes, so for the API-equivalent cost events_codex books the uncached input as 30-minute writes
+# (R43; the call is flagged `assumed_write`).
+#
+# Not modelled by pricing.cost_usd: a prompt of more than 272K input tokens is billed, for the
+# whole request, at 2x the input and cache rates and 1.5x the output rate (model page
+# https://developers.openai.com/api/docs/models/gpt-6.1-sol; the long-context table on the pricing
+# page has no gpt-6.1-sol row). Callers flag such calls.
+[[price]]
+model = "gpt-6.1-sol"
+effective = 2026-11-03
+source_url = "https://developers.openai.com/api/docs/pricing"
+retrieved = 2026-11-03
+input = 2.00
+cache_read = 0.10
+cache_write_5m = 2.50
+cache_write_1h = 5.00
+output = 10.00

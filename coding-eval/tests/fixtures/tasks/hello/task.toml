@@ -1,0 +1,22 @@
+# The wiring check of tests/test_harbor_agent_docker.py: a task in the form of the TB4 tasks
+# (schema 1.1, declared artifacts, a separate verifier), small enough to build in seconds.
+schema_version = "1.1"
+
+artifacts = ["/app/hello.txt"]
+
+[task]
+name = "coding-eval/hello"
+description = "Write a greeting to /app/hello.txt."
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 1024
+storage_mb = 1024

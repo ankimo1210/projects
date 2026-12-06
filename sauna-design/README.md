@@ -26,6 +26,17 @@
 - 再生成手順・設定・素材出典: [再生成](docs/REGENERATE.md)
 - セッションID・再開方法: [セッション](docs/FABLE_SESSION.md) / 親の受入確認: [PARENT_REVIEW](docs/PARENT_REVIEW.md)
 
+## 平面比較案 V10
+
+[平面データ](plan/compact_v10.json)に、170㎡の比較案の区画・壁・扉などの座標をメートル単位で記録しています。
+幾何テストはサンプルの区画矩形で、重複・未被覆・外形からのはみ出しの検出を確認します。リポジトリのルートで Python 3.10 以降を使って実行できます。
+
+```bash
+python3 -B -m unittest discover -s sauna-design/tests -p test_compact_geometry.py
+```
+
+A案の3Dモデル生成とレンダリングには、後述の Blender 手順を使用します。
+
 ## ソース構成
 
 - `plan/plan_a.json` — A案の区画・壁・扉・浴槽の座標と、v3で加えた調整の記録。

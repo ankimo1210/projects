@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"00000000-0000-7000-8000-000000000088"}
+{"type":"turn.started"}
+{"type":"error","message":"HTTP 500 from test service"}
+{"type":"turn.failed","error":{"message":"HTTP 500 from test service"}}
