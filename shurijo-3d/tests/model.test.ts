@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
-import { BAYS_X, BAYS_Z, checks, ELEV, FRONT, KOHAI_PROJ, LOWER_D, SEIDEN } from "../src/dims";
+import { BAYS_X, BAYS_Z, checks, CORRIDORS, ELEV, FRONT, KOHAI, KOHAI_PROJ, LOWER_D, SEIDEN, WALL } from "../src/dims";
 import { buildShurijo, modelStats } from "../src/model";
 import { curve, stripGeometry } from "../src/model/roofs";
 
@@ -74,6 +74,49 @@ describe("Seiden geometry", () => {
     expect(Math.max(dragons[0]!.max.y, dragons[1]!.max.y)).toBeGreaterThan(ELEV.dragonTop - 0.4);
     expect(Math.max(dragons[0]!.max.y, dragons[1]!.max.y)).toBeLessThan(ELEV.dragonTop + 0.4);
   });
+  it("the 龍頭棟飾 on the 大棟 look inward at each other, the third looks out from the 唐破風", () => {
+    const facing = (n: string) => new THREE.Vector3(0, 0, 1).applyQuaternion(root.getObjectByName(n)!.getWorldQuaternion(new THREE.Quaternion()));
+    const north = root.getObjectByName("seiden/ridge-dragon-north")!;
+    expect(north.position.x).toBeLessThan(0);
+    expect(facing("seiden/ridge-dragon-north").x).toBeCloseTo(1, 5);
+    expect(facing("seiden/ridge-dragon-south").x).toBeCloseTo(-1, 5);
+    expect(facing("seiden/ridge-dragon-karahafu").z).toBeCloseTo(1, 5);
+    // each stays within the length of the ridge
+    expect(box("seiden/ridge-dragon-north").min.x).toBeGreaterThan(box("seiden/roof-upper").min.x);
+  });
+  it("the front wall is divided at the levels read from the photograph", () => {
+    const levels = [SEIDEN.platformH, WALL.floor, WALL.win1Bottom, WALL.win1Top, WALL.hoodBottom, WALL.hoodTop, WALL.win2Top, WALL.top, ELEV.lowerEave];
+    for (let i = 1; i < levels.length; i++) expect(levels[i]!).toBeGreaterThan(levels[i - 1]!);
+    const floor = root.getObjectByName("seiden/platform/limestone-new")!;
+    expect(new THREE.Box3().setFromObject(floor).max.y).toBeCloseTo(WALL.floor, 3);
+    // the 霧除 stands out from the wall but stays under the eave
+    const lower = box("seiden/lower-body");
+    expect(lower.max.z).toBeGreaterThan(LOWER_D / 2 + 0.5);
+    expect(lower.max.z).toBeLessThan(box("seiden/roof-lower/tiles").max.z);
+  });
+  it("the 唐破風 crowns at the drawn height and its 妻飾 sits under it", () => {
+    const tiles = box("seiden/karahafu/tiles");
+    expect(tiles.max.y).toBeGreaterThan(KOHAI.roofCrown);
+    expect(tiles.max.y).toBeLessThan(KOHAI.roofCrown + 0.15);
+    expect(tiles.max.x).toBeCloseTo(FRONT.karahafuHalf, 2);
+    const ground = box("seiden/karahafu/trim/gofun");
+    expect(ground.min.y).toBeCloseTo(KOHAI.friezeBottom, 1);
+    const gable = box("seiden/karahafu/trim/navy");
+    expect(gable.min.y).toBeGreaterThan(KOHAI.gableBase);
+    expect(gable.max.y).toBeLessThan(KOHAI.roofCrown - KOHAI.vergeBand - KOHAI.vergeBoard);
+  });
+  it("the corridors join the Seiden's sides under its lower eave", () => {
+    const n = box("corridor-north");
+    const s = box("corridor-south");
+    expect(n.max.x).toBeCloseTo(-SEIDEN.lowerW / 2, 0);
+    expect(s.min.x).toBeCloseTo(SEIDEN.lowerW / 2, 0);
+    expect(n.max.x - n.min.x).toBeGreaterThan(CORRIDORS.north.len);
+    expect(s.max.x - s.min.x).toBeGreaterThan(CORRIDORS.south.len);
+    for (const b of [n, s]) {
+      expect(b.min.y).toBeCloseTo(0, 3);
+      expect(b.max.y).toBeLessThan(ELEV.lowerEave);
+    }
+  });
   it("is symmetric about the axis", () => {
     for (const n of ["seiden/roof-upper", "seiden/roof-lower", "seiden/platform", "seiden/karahafu"]) {
       const b = box(n);
@@ -112,7 +155,7 @@ describe("mesh health", () => {
     expect(s.triangles).toBeLessThan(2_500_000);
   });
   it("roof tiles face the sky", () => {
-    for (const n of ["seiden/roof-upper/tiles", "seiden/roof-lower/tiles", "seiden/karahafu/tiles", "hokuden/roof/tiles"]) {
+    for (const n of ["seiden/roof-upper/tiles", "seiden/roof-lower/tiles", "seiden/karahafu/tiles", "corridor-north/roof/tiles", "hokuden/roof/tiles"]) {
       const m = root.getObjectByName(n) as THREE.Mesh;
       const nrm = m.geometry.getAttribute("normal");
       let up = 0;

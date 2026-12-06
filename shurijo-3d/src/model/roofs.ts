@@ -111,33 +111,85 @@ function mesh(name: string, parts: THREE.BufferGeometry[], mat: THREE.Material):
   return m;
 }
 
-/** 瓦当: the round end of each 丸瓦 along an eave. */
-function eaveCaps(b: Batch, M: Mats, side: Side, c0: number, c1: number, cols: number, at: (cc: number, out: THREE.Vector3) => THREE.Vector3 | null): void {
+const OUT: Record<Side, THREE.Vector3> = {
+  front: new THREE.Vector3(0, 0, 1),
+  right: new THREE.Vector3(1, 0, 0),
+  back: new THREE.Vector3(0, 0, -1),
+  left: new THREE.Vector3(-1, 0, 0),
+};
+
+/**
+ * The eave seen from below: a red 瓦当 in a collar of plaster at the end of each
+ * 丸瓦, and two rows of ochre rafter ends under the soffit. `at` gives the roof
+ * surface `inset` metres in from the eave on column `cc`.
+ */
+function eaveCaps(b: Batch, M: Mats, side: Side, c0: number, c1: number, cols: number, at: (cc: number, inset: number, out: THREE.Vector3) => THREE.Vector3 | null): void {
   const p = (c1 - c0) / cols;
   const r = 0.26 * p;
-  const disc = new THREE.CylinderGeometry(r, r, 0.05, 10);
+  const collar = new THREE.CylinderGeometry(r * 1.32, r * 1.32, 0.05, 10);
+  const face = new THREE.CylinderGeometry(r * 0.92, r * 0.92, 0.04, 10);
+  const rafter = new THREE.BoxGeometry(p * 0.42, 0.12, 0.12);
+  const o = OUT[side];
   const v = new THREE.Vector3();
   for (let k = 0; k < cols; k++) {
-    if (!at(c0 + (k + 0.5) * p, v)) continue;
-    b.add(M.plaster, disc, xf(v.x, v.y + r * 0.3, v.z, Math.PI / 2, HEADING[side]));
+    const cc = c0 + (k + 0.5) * p;
+    if (!at(cc, 0, v)) continue;
+    b.add(M.plaster, collar, xf(v.x, v.y + r * 0.3, v.z, Math.PI / 2, HEADING[side]));
+    b.add(M.roofCap, face, xf(v.x + o.x * 0.03, v.y + r * 0.3, v.z + o.z * 0.03, Math.PI / 2, HEADING[side]));
+    for (const inset of [0.22, 0.85]) {
+      if (!at(cc + (inset > 0.5 ? p / 2 : 0), inset, v)) continue;
+      b.add(M.ochre, rafter, xf(v.x, v.y - 0.21, v.z, 0, HEADING[side]));
+    }
   }
 }
 
-/** A plastered ridge with a row of round tiles on top, following points on the roof. */
-export function ridge(b: Batch, M: Mats, pts: THREE.Vector3[], w: number, h: number): void {
+/** 雲型飾瓦: a red cloud-shaped tile set flat against a plastered ridge. */
+export function cloudTile(b: Batch, M: Mats, p: THREE.Vector3, side: THREE.Vector3, s: number): void {
+  const ry = Math.atan2(side.x, side.z);
+  const along = new THREE.Vector3(side.z, 0, -side.x);
+  for (const k of [-1, 1]) b.add(M.roofCap, new THREE.SphereGeometry(0.075 * s, 8, 6), xf(p.x + along.x * k * 0.06 * s, p.y + 0.03 * s, p.z + along.z * k * 0.06 * s, 0, ry, 0, 1, 1, 0.4));
+  b.add(M.roofCap, new THREE.ConeGeometry(0.1 * s, 0.14 * s, 4), xf(p.x, p.y - 0.06 * s, p.z, Math.PI, ry, 0, 1, 1, 0.35));
+}
+
+/**
+ * A plastered ridge with a row of round tiles on top and 雲型飾瓦 spaced along
+ * both faces, following points on the roof.
+ */
+export function ridge(b: Batch, M: Mats, pts: THREE.Vector3[], w: number, h: number, cloudEvery = 0.95): void {
   b.add(M.plaster, sweepBox(pts, w, h, 1));
   const top = pts.map((p) => p.clone().add(new THREE.Vector3(0, h + w * 0.1, 0)));
-  b.add(M.roofCap, tube(top, w * 0.36, 8, 2));
+  b.add(M.roofCap, tube(top, w * 0.3, 8, 2));
+  if (cloudEvery <= 0) return;
+  const up = new THREE.Vector3(0, 1, 0);
+  let carry = cloudEvery / 2;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]!;
+    const c = pts[i + 1]!;
+    const len = a.distanceTo(c);
+    const side = new THREE.Vector3().crossVectors(c.clone().sub(a), up).normalize();
+    while (carry < len) {
+      const q = a.clone().lerp(c, carry / len);
+      for (const sg of [-1, 1]) cloudTile(b, M, q.clone().addScaledVector(side, sg * (w / 2 + 0.012)).add(new THREE.Vector3(0, h * 0.52, 0)), side.clone().multiplyScalar(sg), Math.min(1.15, h / 0.34));
+      carry += cloudEvery;
+    }
+    carry -= len;
+  }
 }
 
-/** 鬼瓦: a small glazed face closing the end of a ridge. `ry` is the way it looks. */
+/** 鬼瓦: a glazed lion face closing the end of a ridge. `ry` is the way it looks. */
 function onigawara(b: Batch, M: Mats, x: number, y: number, z: number, ry: number, s: number): void {
-  b.add(M.glazeSkin, new THREE.BoxGeometry(0.5, 0.5, 0.22), xf(x, y + 0.25 * s, z, 0, ry, 0, s));
-  b.add(M.glazeGreen, new THREE.SphereGeometry(0.2, 8, 6), xf(x, y + 0.3 * s, z, 0, ry, 0, s, s, s * 0.9));
+  const put = (mat: THREE.Material, g: THREE.BufferGeometry, lx: number, ly: number, lz: number, sx = 1, sy = 1, sz = 1, rz = 0) => {
+    const o = new THREE.Vector3(lx * s, ly * s, lz * s).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+    b.add(mat, g, xf(x + o.x, y + o.y, z + o.z, 0, ry, rz, s * sx, s * sy, s * sz));
+  };
+  put(M.teal, new THREE.SphereGeometry(0.3, 10, 8), 0, 0.3, 0, 1, 1, 0.7);
+  put(M.glazeSkin, new THREE.SphereGeometry(0.17, 8, 6), 0, 0.22, 0.17, 1.2, 0.8, 0.7);
   for (const sx of [-1, 1]) {
-    const o = new THREE.Vector3(sx * 0.2 * s, 0.6 * s, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
-    b.add(M.glazeWhite, new THREE.ConeGeometry(0.07, 0.3, 6), xf(x + o.x, y + o.y, z + o.z, 0, ry, -sx * 0.4, s));
+    put(M.glazeWhite, new THREE.SphereGeometry(0.055, 6, 5), sx * 0.11, 0.36, 0.19);
+    put(M.glazeBlack, new THREE.SphereGeometry(0.028, 6, 5), sx * 0.11, 0.36, 0.235);
+    put(M.teal, new THREE.ConeGeometry(0.07, 0.26, 5), sx * 0.2, 0.62, 0, 1, 1, 0.6, -sx * 0.45);
   }
+  put(M.glazeRed, new THREE.SphereGeometry(0.08, 6, 5), 0, 0.13, 0.2, 1.4, 0.5, 0.6);
 }
 
 // ---------------------------------------------------------------------------
@@ -158,8 +210,8 @@ export interface SkirtSpec {
   pitch: number;
   tileLen: number;
   steps: number;
-  /** the front eave carried further out over the middle bays (庇) */
-  ext?: { halfW: number; len: number };
+  /** the front eave carried further out over the middle bays (庇), except within `gapHalf` of the axis where the 唐破風 stands */
+  ext?: { halfW: number; len: number; gapHalf?: number };
 }
 
 export function skirtSurface(sp: SkirtSpec) {
@@ -196,7 +248,8 @@ export function buildSkirtRoof(M: Mats, sp: SkirtSpec, name: string): THREE.Grou
     const p = (2 * d.Uo) / cols;
     const extHalf = side === "front" && sp.ext ? Math.round(sp.ext.halfW / p) * p : 0;
     const tExt = side === "front" && sp.ext ? -sp.ext.len / (d.Wo - d.Wi) : 0;
-    const t0 = (cc: number) => (Math.abs(cc) < extHalf ? tExt : 0);
+    const gapHalf = side === "front" && sp.ext?.gapHalf ? Math.round(sp.ext.gapHalf / p) * p : 0;
+    const t0 = (cc: number) => (Math.abs(cc) < extHalf && Math.abs(cc) > gapHalf ? tExt : 0);
     const slope = Math.hypot(d.Wo - d.Wi, sp.rise);
     const strip: Strip = {
       c0: -d.Uo,
@@ -209,20 +262,24 @@ export function buildSkirtRoof(M: Mats, sp: SkirtSpec, name: string): THREE.Grou
     };
     tiles.push(stripGeometry(strip));
     under.push(stripGeometry({ ...strip, flat: true, drop: 0.13, steps: Math.max(4, sp.steps >> 1), vOf: (a) => a * 2 }));
-    eaveCaps(b, M, side, -d.Uo, d.Uo, cols, (cc, out) => S.pos(side, cc, t0(cc), out));
+    eaveCaps(b, M, side, -d.Uo, d.Uo, cols, (cc, inset, out) => (S.tmax(side, cc) > 0.02 ? S.pos(side, cc, t0(cc) + inset / (d.Wo - d.Wi), out) : null));
+    // a bead of plaster under the tile ends
     // 茅負: the painted board closing the eave, in runs between the steps of the 庇
-    const runs: Array<[number, number, number]> = extHalf
-      ? [[-d.Uo, -extHalf, 0], [-extHalf, extHalf, tExt], [extHalf, d.Uo, 0]]
-      : [[-d.Uo, d.Uo, 0]];
+    const runs: Array<[number, number, number]> = !extHalf
+      ? [[-d.Uo, d.Uo, 0]]
+      : gapHalf
+        ? [[-d.Uo, -extHalf, 0], [-extHalf, -gapHalf, tExt], [-gapHalf, gapHalf, 0], [gapHalf, extHalf, tExt], [extHalf, d.Uo, 0]]
+        : [[-d.Uo, -extHalf, 0], [-extHalf, extHalf, tExt], [extHalf, d.Uo, 0]];
     for (const [u0, u1, t] of runs) {
       const n = Math.max(2, Math.round((u1 - u0) / 0.6));
       const pts = Array.from({ length: n + 1 }, (_, i) => S.pos(side, lerp(u0, u1, i / n), t, v).clone().add(new THREE.Vector3(0, -0.3, 0)));
       b.add(M.lacquer, sweepBox(pts, 0.12, 0.2, 1));
+      b.add(M.plaster, sweepBox(pts.map((q) => q.clone().add(new THREE.Vector3(0, 0.2, 0))), 0.16, 0.07, 1));
     }
     if (extHalf) {
       // the cut ends of the 庇
-      for (const sx of [-1, 1]) {
-        const pts = Array.from({ length: 5 }, (_, i) => S.pos(side, sx * extHalf, lerp(tExt, 0.05, i / 4), v).clone().add(new THREE.Vector3(0, -0.3, 0)));
+      for (const u of gapHalf ? [-extHalf, -gapHalf, gapHalf, extHalf] : [-extHalf, extHalf]) {
+        const pts = Array.from({ length: 5 }, (_, i) => S.pos(side, u, lerp(tExt, 0.05, i / 4), v).clone().add(new THREE.Vector3(0, -0.3, 0)));
         b.add(M.lacquer, sweepBox(pts, 0.12, 0.34, 1));
       }
     }
@@ -238,8 +295,8 @@ export function buildSkirtRoof(M: Mats, sp: SkirtSpec, name: string): THREE.Grou
       const tip = pts[pts.length - 1]!;
       const dir = tip.clone().sub(pts[pts.length - 2]!).setY(0).normalize();
       pts.push(tip.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, 0.22, 0)));
-      ridge(b, M, pts, 0.34, 0.3);
-      onigawara(b, M, tip.x + dir.x * 0.5, tip.y + 0.3, tip.z + dir.z * 0.5, Math.atan2(dir.x, dir.z), 0.8);
+      ridge(b, M, pts, 0.42, 0.36);
+      onigawara(b, M, tip.x + dir.x * 0.42, tip.y + 0.5, tip.z + dir.z * 0.42, Math.atan2(dir.x, dir.z), 0.75);
     }
   }
   group.add(mesh(`${name}/tiles`, tiles, M.roofTile), mesh(`${name}/soffit`, under, M.soffit), b.build(`${name}/trim`));
@@ -332,15 +389,25 @@ export function buildIrimoya(M: Mats, spIn: IrimoyaSpec, gableMat: THREE.Materia
     };
     tiles.push(stripGeometry(strip));
     under.push(stripGeometry({ ...strip, flat: true, drop: 0.13, steps: Math.max(4, sp.steps >> 1), vOf: (a) => a * 3 }));
-    eaveCaps(b, M, side, -sp.eHX, sp.eHX, colsX, (cc, out) => frontPos(side, cc, 0, out));
+    eaveCaps(b, M, side, -sp.eHX, sp.eHX, colsX, (cc, inset, out) => (Math.abs(cc) < sp.eHX - 0.3 ? frontPos(side, cc, inset / sp.eHZ, out) : null));
     const n = Math.round((2 * sp.eHX) / 0.6);
     const eave = Array.from({ length: n + 1 }, (_, i) => frontPos(side, lerp(-sp.eHX, sp.eHX, i / n), 0, v).clone().add(boardDrop));
     b.add(M.lacquer, sweepBox(eave, 0.12, 0.2, 1));
+    b.add(M.plaster, sweepBox(eave.map((q) => q.clone().add(new THREE.Vector3(0, 0.2, 0))), 0.16, 0.07, 1));
 
     for (const sx of [-1, 1]) {
       // 破風板 under the edge of the gable roof
-      const barge = Array.from({ length: 9 }, (_, i) => frontPos(side, sx * (sp.kerabaX - 0.05), lerp(sp.tb, 1, i / 8), v).clone().add(new THREE.Vector3(0, -0.52, 0)));
-      b.add(M.lacquer, sweepBox(barge, 0.1, 0.42, 1));
+      const edge = (dy: number, inset: number) => Array.from({ length: 9 }, (_, i) => frontPos(side, sx * (sp.kerabaX - inset), lerp(sp.tb, 1, i / 8), v).clone().add(new THREE.Vector3(0, dy, 0)));
+      b.add(M.lacquer, sweepBox(edge(-0.52, 0.05), 0.1, 0.42, 1));
+      // 螻羽: a band of plaster along the verge, with a row of 掛瓦 looking out over the gable end
+      b.add(M.plaster, sweepBox(edge(0.02, 0.2), 0.42, 0.13, 1));
+      const verge = edge(-0.02, 0);
+      for (let i = 0; i < verge.length - 1; i++)
+        for (const q of [0.25, 0.75]) {
+          const at = verge[i]!.clone().lerp(verge[i + 1]!, q);
+          b.add(M.plaster, new THREE.CylinderGeometry(0.085, 0.085, 0.05, 10), xf(at.x, at.y, at.z, 0, 0, Math.PI / 2));
+          b.add(M.roofCap, new THREE.CylinderGeometry(0.06, 0.06, 0.04, 10), xf(at.x + sx * 0.03, at.y, at.z, 0, 0, Math.PI / 2));
+        }
       // 降棟 from the ridge to the gable foot, running on as the 隅棟 to the eave corner
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 6; i++) pts.push(frontPos(side, sx * sp.hipX, lerp(1, sp.tb, i / 6), v).clone());
@@ -351,8 +418,11 @@ export function buildIrimoya(M: Mats, spIn: IrimoyaSpec, gableMat: THREE.Materia
       const tip = pts[pts.length - 1]!;
       const dir = tip.clone().sub(pts[pts.length - 2]!).setY(0).normalize();
       pts.push(tip.clone().addScaledVector(dir, 0.4).add(new THREE.Vector3(0, 0.25, 0)));
-      ridge(b, M, pts, 0.36, 0.32);
-      onigawara(b, M, tip.x + dir.x * 0.55, tip.y + 0.32, tip.z + dir.z * 0.55, Math.atan2(dir.x, dir.z), 0.9);
+      ridge(b, M, pts, 0.42, 0.36);
+      onigawara(b, M, tip.x + dir.x * 0.45, tip.y + 0.52, tip.z + dir.z * 0.45, Math.atan2(dir.x, dir.z), 0.8);
+      // a larger face where the 降棟 ends and the 隅棟 begins
+      const foot = pts[6]!;
+      onigawara(b, M, foot.x + sx * 0.05, foot.y + 0.36, foot.z + (side === "front" ? 0.3 : -0.3), side === "front" ? 0 : Math.PI, 1.1);
     }
   }
 
@@ -374,10 +444,11 @@ export function buildIrimoya(M: Mats, spIn: IrimoyaSpec, gableMat: THREE.Materia
     };
     tiles.push(stripGeometry(strip));
     under.push(stripGeometry({ ...strip, flat: true, drop: 0.13, vOf: (a) => a * 2 }));
-    eaveCaps(b, M, side, -sp.eHZ, sp.eHZ, colsZ, (cc, out) => sidePos(side, cc, 0, out));
+    eaveCaps(b, M, side, -sp.eHZ, sp.eHZ, colsZ, (cc, inset, out) => (Math.abs(cc) < sp.eHZ - 0.3 ? sidePos(side, cc, inset / (sp.eHX - sp.hipX), out) : null));
     const n = Math.round((2 * sp.eHZ) / 0.6);
     const eave = Array.from({ length: n + 1 }, (_, i) => sidePos(side, lerp(-sp.eHZ, sp.eHZ, i / n), 0, v).clone().add(boardDrop));
     b.add(M.lacquer, sweepBox(eave, 0.12, 0.2, 1));
+    b.add(M.plaster, sweepBox(eave.map((q) => q.clone().add(new THREE.Vector3(0, 0.2, 0))), 0.16, 0.07, 1));
   }
 
   // 妻壁: the triangular gable walls, set in from the edge of the gable roof
@@ -403,17 +474,50 @@ export function buildIrimoya(M: Mats, spIn: IrimoyaSpec, gableMat: THREE.Materia
   const ridgeHalf = sp.hipX + 0.15;
   const y0 = yAt(1) - 0.15;
   const line = [-1, -0.5, 0, 0.5, 1].map((k) => new THREE.Vector3(k * ridgeHalf, y0, 0));
-  ridge(b, M, line, sp.ridgeW, sp.ridgeH);
-  for (const hh of [0.28, 0.56]) b.add(M.roofCap, sweepBox(line.map((p) => p.clone().add(new THREE.Vector3(0, sp.ridgeH * hh, 0))), sp.ridgeW + 0.07, 0.06, 1));
-  // 雲型飾瓦 along both faces of the ridge
-  const nCloud = Math.max(2, Math.round((2 * ridgeHalf) / 1.5));
-  for (let i = 0; i < nCloud; i++) {
-    const x = lerp(-ridgeHalf, ridgeHalf, (i + 0.5) / nCloud);
-    for (const sz of [-1, 1])
-      for (let k = -1; k <= 1; k++)
-        b.add(M.roofCap, new THREE.SphereGeometry(0.11, 8, 6), xf(x + k * 0.13, y0 + sp.ridgeH * 0.42 + (k === 0 ? 0.06 : 0), sz * (sp.ridgeW / 2 + 0.03), 0, 0, 0, 1, 1, 0.45));
-  }
+  ridge(b, M, line, sp.ridgeW, sp.ridgeH, 1.05);
 
   group.add(mesh(`${name}/tiles`, tiles, M.roofTile), mesh(`${name}/soffit`, under, M.soffit), b.build(`${name}/trim`));
-  return { group, ridgeTopY: y0 + sp.ridgeH + sp.ridgeW * 0.46, ridgeHalf, hipX: sp.hipX };
+  return { group, ridgeTopY: y0 + sp.ridgeH + sp.ridgeW * 0.4, ridgeHalf, hipX: sp.hipX };
+}
+
+// ---------------------------------------------------------------------------
+// 切妻造: two plain slopes, for the corridors beside the Seiden.
+
+export interface GableSpec {
+  /** half length along the ridge (X) and half depth to the eaves (Z) */
+  hx: number;
+  hz: number;
+  yEave: number;
+  rise: number;
+  pitch: number;
+  tileLen: number;
+}
+
+export function buildGableRoof(M: Mats, sp: GableSpec, name: string): THREE.Group {
+  const f = curve(0.8);
+  const group = new THREE.Group();
+  group.name = name;
+  const b = new Batch();
+  const tiles: THREE.BufferGeometry[] = [];
+  const under: THREE.BufferGeometry[] = [];
+  const cols = evenCols(sp.hx, sp.pitch);
+  const slope = Math.hypot(sp.hz, sp.rise);
+  const v = new THREE.Vector3();
+  for (const side of ["front", "back"] as const) {
+    const pos = (c: number, t: number, out: THREE.Vector3) => place(side, c, sp.hz * (1 - t), sp.yEave + sp.rise * f(t), out);
+    const strip: Strip = { c0: -sp.hx, c1: sp.hx, cols, steps: 8, segs: [() => [0, 1]], pos, vOf: (a) => (a * slope) / sp.tileLen };
+    tiles.push(stripGeometry(strip));
+    under.push(stripGeometry({ ...strip, flat: true, drop: 0.13, steps: 4, vOf: (a) => a * 2 }));
+    eaveCaps(b, M, side, -sp.hx, sp.hx, cols, (cc, inset, out) => pos(cc, inset / sp.hz, out));
+    const eave = [-1, 0, 1].map((k) => pos(k * sp.hx, 0, v).clone().add(new THREE.Vector3(0, -0.3, 0)));
+    b.add(M.lacquer, sweepBox(eave, 0.12, 0.2, 1));
+    for (const sx of [-1, 1]) {
+      const barge = Array.from({ length: 5 }, (_, i) => pos(sx * (sp.hx - 0.05), i / 4, v).clone().add(new THREE.Vector3(0, -0.5, 0)));
+      b.add(M.lacquer, sweepBox(barge, 0.1, 0.4, 1));
+      b.add(M.plaster, sweepBox(barge.map((q) => q.clone().add(new THREE.Vector3(0, 0.52, 0))), 0.4, 0.12, 1));
+    }
+  }
+  ridge(b, M, [-1, 0, 1].map((k) => new THREE.Vector3(k * sp.hx, sp.yEave + sp.rise - 0.1, 0)), 0.42, 0.4);
+  group.add(mesh(`${name}/tiles`, tiles, M.roofTile), mesh(`${name}/soffit`, under, M.soffit), b.build(`${name}/trim`));
+  return group;
 }
