@@ -97,3 +97,27 @@ def two_body_circular(
     vel = np.array([[0, -v1, 0], [0, v2, 0]], dtype=np.float32)
     mass = np.array([m1, m2], dtype=np.float32)
     return pos, vel, mass
+
+
+def uniform_sphere(
+    n: int,
+    total_mass: float = 1.0,
+    radius: float = 1.0,
+    seed: int | None = 0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Uniform-density sphere at rest (a "cold collapse" starting point).
+
+    Returns
+    -------
+    pos : (N, 3) float32 — every point within `radius` of the origin
+    vel : (N, 3) float32 — all zero
+    mass: (N,)   float32 — equal mass m = total_mass / N
+    """
+    rng = np.random.default_rng(seed)
+    r = radius * rng.uniform(0.0, 1.0, n) ** (1.0 / 3.0)
+    direction = rng.normal(size=(n, 3))
+    direction /= np.linalg.norm(direction, axis=1)[:, None]
+    pos = (direction * r[:, None]).astype(np.float32)
+    vel = np.zeros((n, 3), dtype=np.float32)
+    mass = np.full(n, total_mass / n, dtype=np.float32)
+    return pos, vel, mass
