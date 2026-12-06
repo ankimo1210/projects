@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { makeMaterials } from "./materials";
 import { buildPrecinct } from "./precinct";
-import { buildSeiden } from "./seiden";
+import { buildCorridors, buildSeiden } from "./seiden";
 
 export interface ModelStats {
   meshes: number;
@@ -13,7 +13,7 @@ export function buildShurijo(): THREE.Group {
   const M = makeMaterials();
   const root = new THREE.Group();
   root.name = "shurijo";
-  root.add(buildSeiden(M), buildPrecinct(M));
+  root.add(buildSeiden(M), ...buildCorridors(M), buildPrecinct(M));
   root.traverse((o) => {
     if (o instanceof THREE.Mesh) unitNormals(o.geometry as THREE.BufferGeometry);
   });

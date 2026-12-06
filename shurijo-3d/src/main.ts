@@ -69,7 +69,7 @@ const VIEWS: Record<string, View> = {
   roof: { label: "屋根", pos: [21, 21, 27], target: [2, 13.5, 0] },
   karahafu: { label: "唐破風", pos: [5, 6.5, 27], target: [0, 8.6, 12] },
   dragon: { label: "大龍柱", pos: [9.5, 3.4, 25], target: [3.2, 2.9, 17.2] },
-  ridge: { label: "龍頭棟飾", pos: [17, 19.5, 6.5], target: [9.5, 17.6, 0] },
+  ridge: { label: "龍頭棟飾", pos: [4.8, 18.8, 4.5], target: [7.85, 17.45, 0] },
   una: { label: "御庭", pos: [14, 16, 66], target: [-2, 4, 22] },
 };
 
