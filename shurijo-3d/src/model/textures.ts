@@ -34,24 +34,25 @@ function speckle(g: G, w: number, h: number, n: number, alpha: number, rand: () 
 export const tileTex = () =>
   canvasTexture(64, 64, (g, w, h) => {
     const rand = rng(11);
-    g.fillStyle = "#7a2f1f";
+    // 平瓦 washed pale by the plaster run into its joints, with a sliver of red at each course
+    g.fillStyle = "#dcc3b2";
     g.fillRect(0, 0, w, h);
+    g.fillStyle = "#b9583a";
+    g.fillRect(0, h * 0.5, w, h * 0.09);
+    // 丸瓦: a red tile, then a broad ring of 漆喰 over the joint
     const x0 = w * 0.24;
     const x1 = w * 0.76;
     const grad = g.createLinearGradient(x0, 0, x1, 0);
-    grad.addColorStop(0, "#9a3a22");
-    grad.addColorStop(0.5, "#b9492a");
-    grad.addColorStop(1, "#9a3a22");
+    grad.addColorStop(0, "#a03c23");
+    grad.addColorStop(0.5, "#c04e2d");
+    grad.addColorStop(1, "#a03c23");
     g.fillStyle = grad;
     g.fillRect(x0, 0, x1 - x0, h);
-    g.fillStyle = "#e6dfcd";
-    g.fillRect(x0 - w * 0.02, 0, w * 0.035, h);
-    g.fillRect(x1 - w * 0.015, 0, w * 0.035, h);
-    g.fillRect(x0 - w * 0.02, 0, x1 - x0 + w * 0.04, h * 0.13);
-    g.fillStyle = "rgba(45,16,10,0.55)";
-    g.fillRect(0, h * 0.58, x0 - w * 0.03, 2);
-    g.fillRect(x1 + w * 0.03, h * 0.58, w, 2);
-    speckle(g, w, h, 260, 0.1, rand);
+    g.fillStyle = "#f1ebdd";
+    g.fillRect(x0 - w * 0.04, 0, x1 - x0 + w * 0.08, h * 0.36);
+    g.fillRect(x0 - w * 0.04, 0, w * 0.06, h);
+    g.fillRect(x1 - w * 0.02, 0, w * 0.06, h);
+    speckle(g, w, h, 200, 0.07, rand);
   });
 
 /** Underside of the eaves: one 垂木 per column. */
@@ -302,3 +303,239 @@ export const ranmaTex = () =>
     g.lineWidth = 8;
     g.strokeRect(0, 0, w, h);
   }, false);
+
+// ---------------------------------------------------------------------------
+// Second pass: surfaces studied from photographs of the building.
+
+/** Vertical boards, 2 m per repeat, for walls and the 霧除. */
+export const plankTex = (p: Palette, seed: number) =>
+  canvasTexture(256, 256, (g, w, h) => {
+    const rand = rng(seed);
+    g.fillStyle = p.wall;
+    g.fillRect(0, 0, w, h);
+    const n = 10;
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = `rgba(0,0,0,${rand() * 0.1})`;
+      g.fillRect((i * w) / n, 0, w / n, h);
+      g.fillStyle = "rgba(0,0,0,0.3)";
+      g.fillRect((i * w) / n, 0, 1.5, h);
+    }
+    speckle(g, w, h, 700, 0.05, rand);
+  });
+
+/** 障子: white paper behind a thin frame. */
+export const shojiTex = () =>
+  canvasTexture(128, 256, (g, w, h) => {
+    g.fillStyle = "#efeadc";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(120,110,95,0.35)";
+    g.lineWidth = 2;
+    for (let i = 1; i < 3; i++) {
+      g.beginPath();
+      g.moveTo((i * w) / 3, 0);
+      g.lineTo((i * w) / 3, h);
+      g.stroke();
+    }
+    for (let j = 1; j < 7; j++) {
+      g.beginPath();
+      g.moveTo(0, (j * h) / 7);
+      g.lineTo(w, (j * h) / 7);
+      g.stroke();
+    }
+  }, false);
+
+/** The entrance: four leaves of horizontal slats in dark lacquer. */
+export const doorTex = () =>
+  canvasTexture(512, 512, (g, w, h) => {
+    g.fillStyle = "#3a0f0b";
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) {
+      const x = (i * w) / 4;
+      for (let y = 10; y < h - 10; y += 22) {
+        g.fillStyle = "#6c1a12";
+        g.fillRect(x + 12, y, w / 4 - 24, 13);
+        g.fillStyle = "rgba(255,160,120,0.12)";
+        g.fillRect(x + 12, y, w / 4 - 24, 3);
+      }
+      g.fillStyle = "#2a0a08";
+      g.fillRect(x - 5, 0, 10, h);
+    }
+    g.fillStyle = "#2a0a08";
+    g.fillRect(0, 0, w, 10);
+    g.fillRect(0, h - 10, w, 10);
+  }, false);
+
+function scroll(g: G, x: number, y: number, r: number, turns: number, dir: number): void {
+  g.beginPath();
+  for (let a = 0; a <= turns * Math.PI * 2; a += 0.2) {
+    const rr = r * (1 - a / (turns * Math.PI * 2 + 1));
+    const px = x + Math.cos(a * dir) * rr;
+    const py = y + Math.sin(a * dir) * rr;
+    if (a === 0) g.moveTo(px, py);
+    else g.lineTo(px, py);
+  }
+  g.stroke();
+}
+
+function peony(g: G, x: number, y: number, r: number, petal: string, heart: string): void {
+  for (let ring = 0; ring < 2; ring++)
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + ring * 0.4;
+      const d = r * (ring ? 0.35 : 0.7);
+      g.fillStyle = ring ? heart : petal;
+      g.beginPath();
+      g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (ring ? 0.3 : 0.42), 0, Math.PI * 2);
+      g.fill();
+    }
+  g.fillStyle = "#e3b93f";
+  g.beginPath();
+  g.arc(x, y, r * 0.2, 0, Math.PI * 2);
+  g.fill();
+}
+
+/** A gilded 獅子 striding to the right, for the frieze and the door panels. */
+function lion(g: G, x: number, y: number, s: number, gold: string, line: string): void {
+  const blob = (cx: number, cy: number, rx: number, ry: number, rot = 0) => {
+    g.beginPath();
+    g.ellipse(x + cx * s, y + cy * s, rx * s, ry * s, rot, 0, Math.PI * 2);
+    g.fill();
+  };
+  g.fillStyle = gold;
+  g.strokeStyle = gold;
+  g.lineCap = "round";
+  // haunch, barrel and chest, with the back arched
+  blob(-0.55, 0.0, 0.48, 0.4);
+  blob(0.05, -0.02, 0.72, 0.3);
+  blob(0.62, -0.14, 0.4, 0.44);
+  // four legs in stride
+  g.lineWidth = 0.2 * s;
+  for (const [x0, y0, x1, y1] of [[-0.72, 0.2, -1.02, 0.86], [-0.42, 0.22, -0.26, 0.9], [0.5, 0.15, 0.36, 0.9], [0.78, 0.05, 1.18, 0.74]] as const) {
+    g.beginPath();
+    g.moveTo(x + x0 * s, y + y0 * s);
+    g.lineTo(x + x1 * s, y + y1 * s);
+    g.stroke();
+    blob(x1 + 0.08, y1 + 0.02, 0.15, 0.09);
+  }
+  // the tail: a plume of flame standing over the back
+  g.lineWidth = 0.17 * s;
+  g.beginPath();
+  g.moveTo(x - 0.92 * s, y - 0.12 * s);
+  g.quadraticCurveTo(x - 1.5 * s, y - 0.4 * s, x - 1.2 * s, y - 0.95 * s);
+  g.stroke();
+  blob(-1.22, -1.0, 0.22, 0.2);
+  blob(-1.0, -1.16, 0.17, 0.16);
+  blob(-1.46, -0.76, 0.18, 0.16);
+  // mane and head, the jaw open
+  for (let k = 0; k < 9; k++) blob(0.92 + Math.cos(k * 0.7 + 1.2) * 0.42, -0.52 + Math.sin(k * 0.7 + 1.2) * 0.42, 0.2, 0.2);
+  blob(1.02, -0.52, 0.4, 0.38);
+  blob(1.4, -0.5, 0.2, 0.13, -0.15);
+  blob(1.34, -0.26, 0.17, 0.09, 0.3);
+  // drawn detail: curls in the mane and tail, eye, brow and the swirl on each flank
+  g.strokeStyle = line;
+  g.fillStyle = line;
+  g.lineWidth = Math.max(1, s * 0.04);
+  const curl = (cx: number, cy: number, r: number, a0: number) => {
+    g.beginPath();
+    g.arc(x + cx * s, y + cy * s, r * s, a0, a0 + 4.4);
+    g.stroke();
+  };
+  for (let k = 0; k < 9; k += 2) curl(0.92 + Math.cos(k * 0.7 + 1.2) * 0.42, -0.52 + Math.sin(k * 0.7 + 1.2) * 0.42, 0.1, k);
+  curl(-1.22, -1.0, 0.11, 1);
+  curl(-1.46, -0.76, 0.09, 3);
+  curl(-0.55, 0.0, 0.2, 2.2);
+  curl(0.6, -0.1, 0.17, 5);
+  g.beginPath();
+  g.arc(x + 1.14 * s, y - 0.62 * s, s * 0.055, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.moveTo(x + 1.0 * s, y - 0.76 * s);
+  g.lineTo(x + 1.28 * s, y - 0.7 * s);
+  g.moveTo(x + 1.2 * s, y - 0.37 * s);
+  g.lineTo(x + 1.52 * s, y - 0.38 * s);
+  g.stroke();
+}
+
+/** 向拝透欄間: lions among peonies and scrolling leaves, gilt on dark green. */
+export const friezeTex = () =>
+  canvasTexture(1024, 128, (g, w, h) => {
+    const rand = rng(71);
+    g.fillStyle = "#10261d";
+    g.fillRect(0, 0, w, h);
+    g.lineWidth = 5;
+    for (let i = 0; i < 70; i++) {
+      g.strokeStyle = i % 4 ? "#2f8a55" : "#d9b24a";
+      scroll(g, rand() * w, rand() * h, 10 + rand() * 14, 1.2, i % 2 ? 1 : -1);
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = (i + 0.5) * (w / 5);
+      if (i % 2 === 0) lion(g, x - 10, h * 0.58, 30, "#e0b744", "#6d5312");
+      else peony(g, x, h / 2, 36, "#c7402c", "#f0c9c0");
+    }
+    g.strokeStyle = "#d9b24a";
+    g.lineWidth = 8;
+    g.strokeRect(0, 0, w, h);
+  }, false);
+
+/** The white panel over the door: green scrollwork about a red peony. */
+export const doorRanmaTex = () =>
+  canvasTexture(1024, 128, (g, w, h) => {
+    const rand = rng(81);
+    g.fillStyle = "#ece6d6";
+    g.fillRect(0, 0, w, h);
+    g.lineWidth = 6;
+    // 唐草: a vine waving along the panel, thick with tendrils
+    g.strokeStyle = "#1c3f33";
+    g.beginPath();
+    for (let px = 16; px <= w - 16; px += 8) g.lineTo(px, h / 2 + Math.sin(px / 46) * h * 0.24);
+    g.stroke();
+    for (let i = 0; i < 64; i++) {
+      const px = 28 + ((i + rand() * 0.6) / 64) * (w - 56);
+      g.strokeStyle = i % 4 ? "#2c6b4a" : "#1c3f33";
+      scroll(g, px, h / 2 + Math.sin(px / 46) * h * 0.24 + (i % 2 ? -1 : 1) * (14 + rand() * 12), 13 + rand() * 9, 1.3, i % 2 ? 1 : -1);
+    }
+    peony(g, w / 2, h / 2, 46, "#c7402c", "#f0c9c0");
+    g.strokeStyle = "#7c1b13";
+    g.lineWidth = 10;
+    g.strokeRect(0, 0, w, h);
+  }, false);
+
+/** The white panel either side of the door, each with one gilded lion facing the entrance. */
+export const lionPanelTex = () =>
+  canvasTexture(512, 256, (g, w, h) => {
+    g.fillStyle = "#ece6d6";
+    g.fillRect(0, 0, w, h);
+    lion(g, w * 0.46, h * 0.56, 92, "#d9ad3a", "#6d5312");
+    g.strokeStyle = "#7c1b13";
+    g.lineWidth = 12;
+    g.strokeRect(0, 0, w, h);
+  }, false);
+
+/** 琉球石灰岩 that has stood in the weather: coursed blocks with dark runs under the joints. */
+export const weatheredStoneTex = (seed: number) =>
+  canvasTexture(512, 512, (g, w, h) => {
+    const rand = rng(seed);
+    const rows = 6;
+    const rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = -rand() * 100;
+      while (x < w) {
+        const bw = 70 + rand() * 110;
+        const v = 190 + (rand() - 0.5) * 26;
+        g.fillStyle = `rgb(${v + 4},${v + 2},${v - 10})`;
+        g.fillRect(x, r * rh, bw, rh);
+        g.strokeStyle = "rgba(50,46,38,0.6)";
+        g.lineWidth = 2;
+        g.strokeRect(x + 1, r * rh + 1, bw - 1, rh - 1);
+        x += bw;
+      }
+    }
+    for (let i = 0; i < 90; i++) {
+      const x = rand() * w, y = rand() * h, len = 40 + rand() * 150;
+      const grad = g.createLinearGradient(0, y, 0, y + len);
+      grad.addColorStop(0, `rgba(40,42,36,${0.12 + rand() * 0.25})`);
+      grad.addColorStop(1, "rgba(40,42,36,0)");
+      g.fillStyle = grad;
+      g.fillRect(x, y, 6 + rand() * 22, len);
+    }
+    speckle(g, w, h, 12000, 0.12, rand);
+  });
