@@ -25,3 +25,6 @@ echo "ok"
 
 echo "== mutation check =="
 python3 scripts/mutation_check.py
+
+echo "== mutation check self-test =="
+./scripts/selftest_mutation_check.sh

@@ -90,7 +90,7 @@
 | notebooks | 単発の金融・不動産分析など | [README](notebooks/README.md) | 探索・試作 | [旧stock](_archive/market/stock/README.md) / gto / re_invest_os | Jupyter |
 | interactive-email-demo | メール内で切り替える指標レポート | [README](interactive-email-demo/README.md) | 検証サンプル | AMP for Email | Python (stdlib) / AMP for Email |
 | rates-ui-lab | 金利データを題材に UI を比較 | [README](rates-ui-lab/README.md) | 合成データの UI 実験 | 市場分析の UI 候補 | TypeScript / Next.js / React / pnpm |
-| minpo-lean | 民法（意思表示・行為能力）を Lean 4 で形式化し整合性を証明 | [README](minpo-lean/README.md) | 定理23本・具体例27件 | lean-practice | Lean 4 / Lake |
+| minpo-lean | 民法（意思表示・行為能力）を Lean 4 で形式化し整合性を証明 | [README](minpo-lean/README.md) | 定理25本・具体例32件 | lean-practice | Lean 4 / Lake |
 
 ### 成果物・資料
 
