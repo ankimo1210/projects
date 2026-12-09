@@ -1,0 +1,9 @@
+name = "minpo"
+version = "0.1.0"
+defaultTargets = ["Minpo", "MinpoTest"]
+
+[[lean_lib]]
+name = "Minpo"
+
+[[lean_lib]]
+name = "MinpoTest"
