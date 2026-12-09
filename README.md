@@ -4,7 +4,7 @@
 
 ## プロジェクト一覧
 
-55件の現役プロジェクトを目的別に案内します（2026-12-06時点）。「状態」は各 README と
+56件の現役プロジェクトを目的別に案内します（2026-12-09時点）。「状態」は各 README と
 [整理計画](docs/superpowers/plans/2026-09-27-workspace-cleanup.md) に基づく位置づけで、
 今回すべてを実行検証したという意味ではありません。
 個人データを扱うものも、ここではツールの目的と公開文書だけを案内します。
@@ -74,7 +74,7 @@
 | quant-agent-benchmark | 定量研究・開発エージェントの評価 | [README](quant-agent-benchmark/README.md) | ベンチ・評価結果を保存 | agent-profiler（関連テーマ） | Python |
 | coding-eval | コーディングエージェントを再現可能な条件で評価 | [README](coding-eval/README.md) | 評価ランナー | 独立 uv プロジェクト | Python / Harbor |
 
-### 学習ラボ・単発の成果（10件）
+### 学習ラボ・単発の成果（11件）
 
 完成した小さな作品も成果として見える位置に残します。更新日だけではアーカイブしません。
 
@@ -90,6 +90,7 @@
 | notebooks | 単発の金融・不動産分析など | [README](notebooks/README.md) | 探索・試作 | [旧stock](_archive/market/stock/README.md) / gto / re_invest_os | Jupyter |
 | interactive-email-demo | メール内で切り替える指標レポート | [README](interactive-email-demo/README.md) | 検証サンプル | AMP for Email | Python (stdlib) / AMP for Email |
 | rates-ui-lab | 金利データを題材に UI を比較 | [README](rates-ui-lab/README.md) | 合成データの UI 実験 | 市場分析の UI 候補 | TypeScript / Next.js / React / pnpm |
+| minpo-lean | 民法（意思表示・行為能力）を Lean 4 で形式化し整合性を証明 | [README](minpo-lean/README.md) | 定理23本・具体例27件 | lean-practice | Lean 4 / Lake |
 
 ### 成果物・資料
 
