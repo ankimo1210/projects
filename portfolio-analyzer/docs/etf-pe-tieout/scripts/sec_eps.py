@@ -8,7 +8,7 @@ import time
 import urllib.request
 
 S = os.environ.get("ETF_PE_WORKDIR", "./work/")
-UA = "Kazumasa Research contact@example.com"
+UA = os.environ["SEC_USER_AGENT"]
 tickers = json.load(open(sys.argv[1]))
 out_f = sys.argv[2]
 ct = json.load(open(S + "tickers.json"))

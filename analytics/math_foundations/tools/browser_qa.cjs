@@ -49,7 +49,7 @@ function options() {
   return {
     module: values.module || process.env.MATH_QA_MODULE,
     browser: values.browser || process.env.MATH_QA_BROWSER,
-    output: path.resolve(values.output || process.env.MATH_QA_OUTPUT || '/home/WSL_USER/projects/_data/math-foundations/figure-messages-2026-11-08'),
+    output: path.resolve(values.output || process.env.MATH_QA_OUTPUT || path.join(__dirname, '../../../_data/math-foundations/figure-messages-2026-11-08')),
     site: path.resolve(values.site || process.env.MATH_QA_SITE || path.join(__dirname, '../site')),
   };
 }
@@ -58,7 +58,8 @@ const digest = text => crypto.createHash('sha256').update(text).digest('hex');
 const mathScrollHintText = '長い数式は、式の枠内を左右にスクロールして読めます。';
 const displayPath = value => process.platform === 'linux' && value.startsWith('/home/')
   ? '\\\\wsl.localhost\\Ubuntu' + value.replaceAll('/', '\\') : value;
-const errorText = error => String(error.stack || error).replaceAll('/home/WSL_USER/projects/', '\\\\wsl.localhost\\Ubuntu\\home\\WSL_USER\\projects\\');
+const workspacePrefix = path.resolve(__dirname, '../../..') + path.sep;
+const errorText = error => String(error.stack || error).replaceAll(workspacePrefix, displayPath(workspacePrefix));
 
 async function main(config) {
   if (!config.module || !config.browser) throw new Error('Existing --module and --browser paths are required.');

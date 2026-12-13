@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
-RAW = Path("/home/WSL_USER/projects/_data/megatech-tracker/raw")
+RAW = Path(__file__).resolve().parents[1] / "_data/megatech-tracker/raw"
 # Yahoo serves only today's consensus, so every snapshot is kept here; a
 # surprise needs the last one taken before the results came out.
 CONSENSUS = RAW.parent / "consensus.jsonl"

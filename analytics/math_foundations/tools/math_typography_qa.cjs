@@ -15,7 +15,8 @@ for (let i = 2; i < process.argv.length; i += 2) {
 assert(options.module && options.browser && options.output, 'Existing Playwright, Chromium and an output directory are required.');
 const site = path.resolve(options.site || path.join(__dirname, '../site'));
 const output = path.resolve(options.output);
-const displayPath = value => value.replaceAll('/home/WSL_USER/projects/', '\\\\wsl.localhost\\Ubuntu\\home\\WSL_USER\\projects\\');
+const displayPath = value => process.platform === 'linux' && value.startsWith('/home/')
+  ? '\\\\wsl.localhost\\Ubuntu' + value.replaceAll('/', '\\') : value;
 
 async function main() {
   await fs.mkdir(output, { recursive: true });

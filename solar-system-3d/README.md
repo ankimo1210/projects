@@ -15,7 +15,7 @@
 - 静的 HTTP で開くには、WSL で次のコマンドを実行します。
 
   ```bash
-  cd /home/WSL_USER/projects/solar-system-3d
+  cd ~/projects/solar-system-3d
   python3 -m http.server 8137 --bind 127.0.0.1   # この PC で http://localhost:8137/ を開く
   ```
 
@@ -116,7 +116,7 @@ docs/atlas-data.md       広域地図の観測データの抽出条件と出典
 ## テスト
 
 ```bash
-cd /home/WSL_USER/projects/solar-system-3d
+cd ~/projects/solar-system-3d
 node --test                      # 単体テスト（公転周期、座標変換、軌跡、縮尺、カメラ、連続ズーム、広域地図）
 CHROME_BIN=/path/to/chrome node tools/browser-check.js [出力先]   # 任意。実ブラウザでの操作確認
 ```

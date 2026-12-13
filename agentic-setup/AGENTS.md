@@ -19,6 +19,6 @@
 ## Knowledge
 
 - Keep durable knowledge with the relevant repository: project-specific knowledge in its README or docs, and shared knowledge in the repository's docs/knowledge/.
-- The personal multi-project repository is /home/WSL_USER/projects in WSL Ubuntu. Shared environment notes belong in /home/WSL_USER/projects/docs/knowledge/, including when working from a Windows projectless session.
+- The personal multi-project repository is ~/projects in WSL Ubuntu. Shared environment notes belong in ~/projects/docs/knowledge/, including when working from a Windows projectless session.
 - Write up reusable findings when requested. Never store secrets or employer/client-confidential content.
 - The former /home/WSL_USER/wiki is retained as a legacy archive, not a destination for new notes. Do not edit, delete, move, commit, or push its contents without explicit approval.

@@ -17,9 +17,9 @@ MANIFEST = SESSION_DIR / "fable-high-manifest.json"
 
 
 def display_path(value: str) -> str:
-    return value.replace(
-        "/home/WSL_USER/projects", r"\\wsl.localhost\Ubuntu\home\WSL_USER\projects"
-    )
+    workspace = str(ROOT.parent)
+    unc = r"\\wsl.localhost\Ubuntu" + workspace.replace("/", "\\")
+    return value.replace(workspace, unc)
 
 
 def main() -> None:
@@ -32,14 +32,14 @@ def main() -> None:
         )
     conversation_id = previous["conversation_id"] if previous else str(uuid.uuid4())
     cli = subprocess.check_output(["bash", "-lc", "command -v claude"], text=True).strip()
-    if not cli.startswith("/home/WSL_USER/"):
+    if not Path(cli).is_relative_to(Path.home()):
         raise SystemExit(
             "Expected the validated native WSL Claude executable; refusing ambiguous PATH resolution."
         )
     if recover_bootstrap:
         candidate = (
             Path.home()
-            / ".claude/projects/-home-WSL_USER-projects-sauna-design"
+            / (".claude/projects/" + str(ROOT).replace("/", "-"))
             / f"{conversation_id}.jsonl"
         )
         if candidate.exists():
@@ -94,7 +94,7 @@ def main() -> None:
     ]
     try:
         environment = dict(os.environ)
-        environment["PATH"] = "/home/WSL_USER/.local/bin:" + environment.get("PATH", "")
+        environment["PATH"] = str(Path.home() / ".local/bin") + os.pathsep + environment.get("PATH", "")
         result = subprocess.run(
             args, cwd=ROOT, env=environment, capture_output=True, text=True, timeout=45, check=False
         )

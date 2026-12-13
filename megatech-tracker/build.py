@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-ROOT = Path("/home/WSL_USER/projects")
+ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "_data/megatech-tracker/raw"
 CONSENSUS = ROOT / "_data/megatech-tracker/consensus.jsonl"
 OUT = ROOT / "_data/megatech-tracker/tracker.html"
