@@ -10,7 +10,7 @@ from pathlib import Path
 from compact_geometry import rectangle_metrics
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path("/home/WSL_USER/projects/_data/sauna-design")
+DATA = (Path.home() / "projects/_data/sauna-design")
 OUT = DATA / "fable-v10"
 
 

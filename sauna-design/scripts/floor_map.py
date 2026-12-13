@@ -17,7 +17,7 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 DATA = (
     pathlib.Path(sys.argv[1])
     if len(sys.argv) > 1
-    else pathlib.Path("/home/WSL_USER/projects/_data/sauna-design/fable-v8")
+    else (pathlib.Path.home() / "projects/_data/sauna-design/fable-v8")
 )
 if DATA.name != "fable-v8":
     raise SystemExit("Only the current v8 output root is supported")

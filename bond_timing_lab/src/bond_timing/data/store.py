@@ -11,10 +11,10 @@ import httpx
 from macrokit.snapshot import SnapshotResult, latest_payload, save_snapshot
 
 RAW_ROOT = Path(
-    os.environ.get("BOND_TIMING_RAW", "/home/WSL_USER/projects/_data/bond_timing_lab/raw")
+    os.environ.get("BOND_TIMING_RAW", str(Path.home() / "projects/_data/bond_timing_lab/raw"))
 )
 MACROKIT_RAW = Path(
-    os.environ.get("BOND_TIMING_MACROKIT_RAW", "/home/WSL_USER/projects/macrokit/data/raw")
+    os.environ.get("BOND_TIMING_MACROKIT_RAW", str(Path.home() / "projects/macrokit/data/raw"))
 )
 USER_AGENT = "Mozilla/5.0 (compatible; macrokit research)"
 

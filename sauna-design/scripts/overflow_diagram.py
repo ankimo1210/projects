@@ -34,7 +34,7 @@ V = "v6"
 DATA = (
     pathlib.Path(sys.argv[1])
     if len(sys.argv) > 1
-    else pathlib.Path(f"/home/WSL_USER/projects/_data/sauna-design/fable-{V}")
+    else (pathlib.Path.home() / f"projects/_data/sauna-design/fable-{V}")
 )
 INK, MUTE, PAPER = "#2a2520", "#8a8178", "#f6f2ea"
 ROUTE = {"A": "#2a67ad", "B": "#b4442f", "C": "#1f7f79", "D": "#7a4fa3", "E": "#8a7a2a"}

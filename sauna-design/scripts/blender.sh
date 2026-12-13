@@ -8,7 +8,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="v8"
-DATA="${SAUNA_DATA_ROOT:-/home/WSL_USER/projects/_data/sauna-design/fable-$VERSION}"
+DATA="${SAUNA_DATA_ROOT:-${HOME}/projects/_data/sauna-design/fable-$VERSION}"
 DATA="$(realpath "$DATA")"
 case "$DATA" in "$HERE"/*) echo "refusing to write generated files inside the source tree: $DATA" >&2; exit 2 ;; esac
 case "$DATA" in */fable-v3|*/fable-v4|*/fable-v5|*/fable-v6|*/fable-v7|*/reference-v2) echo "refusing to write into a frozen folder: $DATA" >&2; exit 2 ;; esac

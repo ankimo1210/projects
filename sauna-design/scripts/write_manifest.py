@@ -18,7 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 DATA = (
     pathlib.Path(sys.argv[1])
     if len(sys.argv) > 1
-    else pathlib.Path(f"/home/WSL_USER/projects/_data/sauna-design/fable-{V}")
+    else (pathlib.Path.home() / f"projects/_data/sauna-design/fable-{V}")
 )
 PREV = DATA.parent / f"fable-{PREV_V}"
 lighting = {}

@@ -6,9 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
 
-directory = Path(
-    "/home/WSL_USER/worktrees/johnhull-research-roadmap/johnhull/research/RB-F05/short_maturity"
-)
+directory = Path(__file__).resolve().parent
 path = directory / "fresh_saved_replay_cost.json"
 if path.exists():
     raise FileExistsError("existing saved replay receipt")
@@ -17,7 +15,7 @@ env.update(
     OPENBLAS_NUM_THREADS="1",
     OMP_NUM_THREADS="1",
     MKL_NUM_THREADS="1",
-    PYTHONPATH="/home/WSL_USER/worktrees/johnhull-research-roadmap/johnhull/hullkit/src:/home/WSL_USER/worktrees/johnhull-research-roadmap/deep_hedge_price/src",
+    PYTHONPATH=os.pathsep.join(str(Path(__file__).resolve().parents[4] / rel) for rel in ("johnhull/hullkit/src", "deep_hedge_price/src")),
 )
 command = [
     sys.executable,

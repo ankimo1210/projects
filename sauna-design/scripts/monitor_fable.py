@@ -86,7 +86,7 @@ def main() -> None:
         else Path.home()
         / ".claude"
         / "projects"
-        / "-home-WSL_USER-projects-sauna-design"
+        / (str(Path(__file__).resolve().parents[1]).replace("/", "-"))
         / f"{actual_id}.jsonl"
     )
     models: set[str] = set()

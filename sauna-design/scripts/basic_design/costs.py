@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = Path("/home/WSL_USER/projects/_data/sauna-design")
+BASE = (Path.home() / "projects/_data/sauna-design")
 DATA = BASE / "cost-v1"
 CASES = ("low", "base", "high")
 

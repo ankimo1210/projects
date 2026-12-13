@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path("/home/WSL_USER/projects/_data/sauna-design")
+DATA = (Path.home() / "projects/_data/sauna-design")
 OUT = DATA / "fable-v10"
 MANIFEST = DATA / "sessions/fable-high-manifest.json"
 SESSION = "68de4adc-db0a-4644-a3a5-9be5012127a3"

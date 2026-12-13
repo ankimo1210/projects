@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path("/home/WSL_USER/projects/_data/sauna-design/fable-v10")
+OUT = (Path.home() / "projects/_data/sauna-design/fable-v10")
 
 
 def main():

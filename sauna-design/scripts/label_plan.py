@@ -17,7 +17,7 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 DATA = (
     pathlib.Path(sys.argv[1])
     if len(sys.argv) > 1
-    else pathlib.Path(f"/home/WSL_USER/projects/_data/sauna-design/fable-{V}")
+    else (pathlib.Path.home() / f"projects/_data/sauna-design/fable-{V}")
 )
 ORTHO_SCALE, CENTER = 21.5, (10.0, 7.0)  # must match Cam_plan in blender/build.py
 FONTS = [

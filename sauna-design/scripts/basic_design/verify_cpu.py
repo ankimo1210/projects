@@ -23,7 +23,7 @@ def main():
     }
     test = subprocess.run(
         [
-            "/home/WSL_USER/projects/.venv/bin/python",
+            str(Path.home() / "projects/.venv/bin/python"),
             "-B",
             "-m",
             "pytest",
@@ -37,7 +37,7 @@ def main():
             "-q",
             "--tb=short",
         ],
-        cwd="/home/WSL_USER/projects",
+        cwd=str(Path.home() / "projects"),
         env=env,
         capture_output=True,
         text=True,
@@ -194,9 +194,7 @@ def main():
         DATA / "verification/size.json",
         {"total_bytes": total, "total_MB": round(total / 1e6, 1), "zip_bytes": pack.stat().st_size},
     )
-    present = Path(
-        "/mnt/c/Users/WINDOWS_USER/.codex/visualizations/2026/11/13/01a1d48d-8603-74c1-aa91-084242e50d42/sauna-architecture-v1"
-    )
+    present = (Path('/mnt/c/Users') / Path.home().name / ".codex/visualizations/2026/11/13/01a1d48d-8603-74c1-aa91-084242e50d42/sauna-architecture-v1")
     present.mkdir(exist_ok=True)
     for code in ["A-115", "A-116", "A-204", "E-101", "E-103", "M-201"]:
         src = qa / f"page-{index[code] + 1:02d}.png"

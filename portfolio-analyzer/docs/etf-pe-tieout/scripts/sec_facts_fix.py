@@ -8,7 +8,7 @@ import time
 import urllib.request
 
 S = os.environ.get("ETF_PE_WORKDIR", "./work/")
-UA = "Kazumasa Research contact@example.com"
+UA = os.environ["SEC_USER_AGENT"]
 TAGS = [
     ("us-gaap", "EarningsPerShareDiluted"),
     ("us-gaap", "EarningsPerShareBasicAndDiluted"),

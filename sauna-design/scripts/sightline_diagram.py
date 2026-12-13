@@ -27,7 +27,7 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 DATA = (
     pathlib.Path(sys.argv[1])
     if len(sys.argv) > 1
-    else pathlib.Path("/home/WSL_USER/projects/_data/sauna-design/fable-v6")
+    else (pathlib.Path.home() / "projects/_data/sauna-design/fable-v6")
 )
 if HERE in DATA.resolve().parents:
     sys.exit("refusing to write generated files inside the source tree")

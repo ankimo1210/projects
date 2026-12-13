@@ -53,9 +53,7 @@ def main():
             if link.startswith(("http:", "https:", "#", "\\\\")):
                 continue
             assert (p.parent / link.split("#")[0]).exists(), "Broken local link in " + name
-    presentation = Path(
-        "/mnt/c/Users/WINDOWS_USER/.codex/visualizations/2026/11/13/01a1d48d-8603-74c1-aa91-084242e50d42/sauna-property-v1"
-    )
+    presentation = (Path('/mnt/c/Users') / Path.home().name / ".codex/visualizations/2026/11/13/01a1d48d-8603-74c1-aa91-084242e50d42/sauna-property-v1")
     output = DATA / "outputs/sauna-property-20261115"
     output.mkdir(parents=True, exist_ok=True)
     for p in (presentation / "outputs/sauna-property-20261115").iterdir():

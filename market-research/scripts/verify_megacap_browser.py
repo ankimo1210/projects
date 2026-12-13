@@ -34,7 +34,7 @@ def main():
     errors = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
-            executable_path="/home/WSL_USER/.cache/ms-playwright/chromium-1208/chrome-linux64/chrome",
+            executable_path=str(Path.home() / ".cache/ms-playwright/chromium-1208/chrome-linux64/chrome"),
             headless=True,
             args=["--no-sandbox"],
         )

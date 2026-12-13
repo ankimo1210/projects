@@ -2,7 +2,7 @@
 # Parent-run native Blender stages for the compact comparison, never frozen versions.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="/home/WSL_USER/projects/_data/sauna-design/fable-v10"
+OUT="${HOME}/projects/_data/sauna-design/fable-v10"
 BLENDER="/mnt/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 [ -d "$OUT" ] && [ "$(realpath "$OUT")" = "$OUT" ] || exit 2
 step="${1:-}"; [ $# -gt 0 ] && shift

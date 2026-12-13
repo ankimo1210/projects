@@ -3,7 +3,7 @@
 # NOT RUN BY THE AUTHOR. Audit blender/architecture_v9.py first. Run from the worktree root; do not cd elsewhere.
 #
 # Reads : fable-v8/model/sauna_a_v8.blend (never saved; SHA256 checked before and after)
-# Writes: /home/WSL_USER/projects/_data/sauna-design/fable-v9 only (fixed; no override)
+# Writes: ${HOME}/projects/_data/sauna-design/fable-v9 only (fixed; no override)
 #
 # Suggested order (each line is one Blender process):
 #   bash scripts/blender_v9.sh estimate
@@ -23,8 +23,8 @@
 # Existing outputs of this script are never replaced unless --replace is added.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="/home/WSL_USER/projects/_data/sauna-design/fable-v9"
-V8="/home/WSL_USER/projects/_data/sauna-design/fable-v8/model/sauna_a_v8.blend"
+OUT="${HOME}/projects/_data/sauna-design/fable-v9"
+V8="${HOME}/projects/_data/sauna-design/fable-v8/model/sauna_a_v8.blend"
 BLENDER="${BLENDER:-/mnt/c/Program Files/Blender Foundation/Blender 5.2/blender.exe}"
 [ "$(realpath "$OUT")" = "$OUT" ] || { echo "refusing: $OUT is not the canonical V9 root" >&2; exit 2; }
 [ "$(realpath "$V8")" = "$V8" ] || { echo "refusing: $V8 is not the canonical V8 model" >&2; exit 2; }

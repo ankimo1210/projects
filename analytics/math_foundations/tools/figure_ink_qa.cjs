@@ -10,7 +10,8 @@ const crypto = require('node:crypto');
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const displayPath = value => process.platform === 'linux' && value.startsWith('/home/')
   ? '\\\\wsl.localhost\\Ubuntu' + value.replaceAll('/', '\\') : value;
-const safeError = error => String(error.stack || error).replaceAll('/home/WSL_USER/projects/', '\\\\wsl.localhost\\Ubuntu\\home\\WSL_USER\\projects\\');
+const workspacePrefix = path.resolve(__dirname, '../../..') + path.sep;
+const safeError = error => String(error.stack || error).replaceAll(workspacePrefix, displayPath(workspacePrefix));
 
 function options() {
   const values = {}, flags = new Set();

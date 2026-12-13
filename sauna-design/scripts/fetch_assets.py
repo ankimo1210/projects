@@ -20,7 +20,7 @@ import urllib.request
 
 UA = "blender-asset-fetch/1.0"
 API = "https://api.polyhaven.com"
-CANONICAL = pathlib.Path("/home/WSL_USER/projects/_data/sauna-design")
+CANONICAL = (pathlib.Path.home() / "projects/_data/sauna-design")
 
 # asset id -> (resolution, wanted maps)
 TEXTURES = {

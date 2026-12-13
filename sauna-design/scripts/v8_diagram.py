@@ -33,7 +33,7 @@ V = "v8"
 DATA = (
     pathlib.Path(sys.argv[1])
     if len(sys.argv) > 1
-    else pathlib.Path(f"/home/WSL_USER/projects/_data/sauna-design/fable-{V}")
+    else (pathlib.Path.home() / f"projects/_data/sauna-design/fable-{V}")
 )
 for f in (
     "/mnt/c/Windows/Fonts/YuGothM.ttc",

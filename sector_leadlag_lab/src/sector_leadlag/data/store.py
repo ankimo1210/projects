@@ -11,7 +11,7 @@ import httpx
 from macrokit.snapshot import SnapshotResult, latest_payload, save_snapshot
 
 RAW_ROOT = Path(
-    os.environ.get("SECTOR_LEADLAG_RAW", "/home/WSL_USER/projects/_data/sector_leadlag_lab/raw")
+    os.environ.get("SECTOR_LEADLAG_RAW", str(Path.home() / "projects/_data/sector_leadlag_lab/raw"))
 )
 USER_AGENT = "Mozilla/5.0 (compatible; macrokit research)"
 

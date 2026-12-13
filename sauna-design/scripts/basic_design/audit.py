@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
-DATA = Path("/home/WSL_USER/projects/_data/sauna-design/architecture-v1")
+DATA = (Path.home() / "projects/_data/sauna-design/architecture-v1")
 FROZEN_SHA = "1213509aa6fef497125d3d41cef5bb5682cd410acc0c588ee6048c4b2f5e0f94"
 sys.path.insert(0, str(ROOT / "blender"))
 from sauna import bath_layout as BL

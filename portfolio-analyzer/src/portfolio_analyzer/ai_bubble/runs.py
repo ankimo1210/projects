@@ -16,7 +16,7 @@ from pathlib import Path
 
 from portfolio_analyzer.ai_bubble.inputs import parse_utc
 
-DATA_ROOT = Path("/home/WSL_USER/projects/_data/portfolio-analyzer/ai-bubble")
+DATA_ROOT = (Path.home() / "projects/_data/portfolio-analyzer/ai-bubble")
 
 
 def sha256_file(path: Path) -> str:

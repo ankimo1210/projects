@@ -35,9 +35,7 @@ def main():
     session_digest = sha(Path(session["session_file"]))
     assert session_digest == sha(Path(session["session_backup"])), "Session backup mismatch"
 
-    presentation = Path(
-        "/mnt/c/Users/WINDOWS_USER/.codex/visualizations/2026/11/13/01a1d48d-8603-74c1-aa91-084242e50d42/sauna-cost-v1"
-    )
+    presentation = (Path('/mnt/c/Users') / Path.home().name / ".codex/visualizations/2026/11/13/01a1d48d-8603-74c1-aa91-084242e50d42/sauna-cost-v1")
     xdir = DATA / "outputs/sauna-cost-20261115"
     xdir.mkdir(parents=True, exist_ok=True)
     for p in (presentation / "outputs/sauna-cost-20261115").iterdir():
