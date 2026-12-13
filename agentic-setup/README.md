@@ -80,6 +80,9 @@ WSL 側からも Windows 側からも同じ内容が見えるようにするた�
 
 ## 復元
 
+公開版のパスにある `WSL_USER` と `WINDOWS_USER` は、復元先のアカウント名に置き換える。
+バックアップを更新するときも、公開版にはこの表記を使う。
+
 ```bash
 cd ~/projects/agentic-setup
 

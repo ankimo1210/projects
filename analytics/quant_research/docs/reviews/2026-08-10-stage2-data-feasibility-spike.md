@@ -123,7 +123,7 @@ AR(1) は no-change を **0.16% 下回る**。B5 の「強い単純 baseline を
 | bulk `submissions.zip` | HTTP 200、**1.4 GB** |
 
 User-Agent に連絡先の申告が必要（SEC の要求）。今回は
-`quant-research-textbook feasibility spike contact@example.com` を使用。
+`quant-research-textbook feasibility spike [連絡先]` を使用。
 
 bulk 合計 2.7 GB はリポジトリに置けない。計画 §3 の「downloader、manifest、local cache契約」が
 そのまま必要になる。

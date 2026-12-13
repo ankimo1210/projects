@@ -11,9 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
 
-source = Path(
-    "/home/WSL_USER/worktrees/johnhull-research-roadmap/johnhull/research/RB-F05/short_maturity"
-)
+source = Path(__file__).resolve().parent
 script = Path("/tmp/rbf05_fresh_support.py")
 receipt = source / "fresh_execution_wall.json"
 if receipt.exists():
@@ -21,7 +19,7 @@ if receipt.exists():
 env = dict(os.environ)
 env.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
 env["PYTHONPATH"] = (
-    "/home/WSL_USER/worktrees/johnhull-research-roadmap/johnhull/hullkit/src:/home/WSL_USER/worktrees/johnhull-research-roadmap/deep_hedge_price/src"
+    os.pathsep.join(str(Path(__file__).resolve().parents[4] / rel) for rel in ("johnhull/hullkit/src", "deep_hedge_price/src"))
 )
 command = [
     sys.executable,
