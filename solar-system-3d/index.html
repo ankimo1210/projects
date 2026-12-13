@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#020308">
+  <title>太陽系 3D — 太陽系から観測可能な宇宙まで</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="太陽と8つの惑星の3D表示。ドラッグで回転、ホイールまたはピンチで太陽系から観測可能な宇宙まで拡大縮小できます。"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="segmented" role="group" aria-label="基準にする座標系">
+      <button type="button" data-frame="galactic" aria-pressed="true">銀河を進む</button>
+      <button type="button" data-frame="heliocentric" aria-pressed="false">太陽中心</button>
+    </div>
+    <p class="date" id="date" aria-label="シミュレーション上の日付"></p>
+    <div class="readout">
+      <p class="readout-main">
+        <span id="region" class="region" aria-live="polite"></span>
+        <span id="scale" class="scale"><span id="scale-bar" class="scale-bar" hidden></span><span id="scale-text"></span></span>
+      </p>
+      <p id="region-note" class="region-note" hidden></p>
+    </div>
+  </header>
+
+  <nav id="zoom" class="zoom" aria-label="表示範囲の移動">
+    <div id="zoom-rail" class="zoom-rail" role="slider" tabindex="0" aria-orientation="vertical"
+         aria-label="表示範囲（下が太陽系、上が観測可能な宇宙）" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="太陽系">
+      <span class="zoom-track" aria-hidden="true"></span>
+      <span id="zoom-stops" class="zoom-stops" aria-hidden="true"></span>
+      <span id="zoom-thumb" class="zoom-thumb" aria-hidden="true"></span>
+    </div>
+    <button type="button" id="zoom-home" class="icon-button pill" aria-label="太陽系に戻る" title="太陽系に戻る">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.5 1.5M16.5 16.5L18 18M18 6l-1.5 1.5M7.5 16.5L6 18"/></svg>
+    </button>
+  </nav>
+
+  <section id="about" class="about" aria-label="縮尺と近似について" hidden>
+    <div class="about-head">
+      <h2>縮尺と近似</h2>
+      <button type="button" id="about-close" class="icon-button" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <dl>
+      <dt>距離</dt>
+      <dd>惑星と太陽の距離を <span data-fact="distanceExponent"></span> 乗に圧縮（向きと軌道の傾きはそのまま）。</dd>
+      <dt>大きさ</dt>
+      <dd>太陽と惑星を拡大（太陽は地球軌道に対して約 <span data-fact="sunEnlargement"></span> 倍）。</dd>
+      <dt>太陽の移動</dt>
+      <dd>秒速約 <span data-fact="sunSpeedKmPerS"></span> km の等速直線で近似。数百年ほどの短い区間に限った近似です。移動量は地球軌道の縮尺の 1/<span data-fact="driftCompression"></span>。</dd>
+      <dt>惑星の位置</dt>
+      <dd>1800〜2050年は NASA/JPL の軌道要素から位置を推定します。範囲を越えると日付に「模式」と表示し、境界での軌道の形と向きを保ったまま公転を続けます。</dd>
+      <dt>演出</dt>
+      <dd>背景の星・流れる微粒子・自転の速さは飾りです。背景の星は縮小すると消え、実測の恒星に替わります。</dd>
+      <dt>太陽系の外</dt>
+      <dd>約 <span data-fact="linearFromAu"></span> au より外は天体間の距離を線形の縮尺で表し、同じ向きを保って表示します。</dd>
+      <dt>外縁</dt>
+      <dd>カイパーベルトの点は模式図。オールトの雲は直接観測されていない仮説で、約 <span data-fact="oortOuterLy"></span> 光年までの想定される広がりを点で示します。</dd>
+      <dt>実測の点</dt>
+      <dd>恒星 <span data-fact="starCount"></span> 個（Hipparcos）、銀河 <span data-fact="galaxyCount"></span> 個（2MRS）、クエーサー <span data-fact="quasarCount"></span> 個（SDSS）の抜粋を、観測された方向と距離に置いています。点が無い所にも天体はあります。</dd>
+      <dt>天の川銀河</dt>
+      <dd>太陽を中心から約 <span data-fact="sunGalactocentricJa"></span>、円盤を直径約 <span data-fact="diskDiameterJa"></span>として描いた模式図です。渦状腕や中心部の棒は星の分布の概形を示します。</dd>
+      <dt>観測の限界</dt>
+      <dd>点線は、地球まで光が届きえた範囲を示します。現在の共動距離で半径約<span data-fact="horizonRadiusJa"></span>、直径約<span data-fact="horizonDiameterJa"></span>です。宇宙全体の大きさは分かっていません。淡いもやは模式図です。</dd>
+      <dt>時刻</dt>
+      <dd>ズーム中も再生・一時停止の状態を保ちます。遠い天体ほど、届いている光は昔に出たものです。</dd>
+      <dt>操作</dt>
+      <dd>ドラッグで回転、ホイール／ピンチで拡大縮小。右の目盛りで太陽系から観測可能な宇宙まで移動し、太陽の印のボタンで太陽系に戻ります。</dd>
+    </dl>
+  </section>
+
+  <footer class="controls">
+    <button type="button" id="play" class="icon-button pill" aria-label="一時停止">
+      <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg>
+      <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5.5v13l10.5-6.5z"/></svg>
+    </button>
+    <div class="speed pill" role="group" aria-label="時間の速さ">
+      <button type="button" id="slower" class="icon-button" aria-label="遅くする">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+      </button>
+      <div class="speed-readout">
+        <span class="speed-caption">時間の速さ</span>
+        <output id="speed" aria-live="polite"></output>
+      </div>
+      <button type="button" id="faster" class="icon-button" aria-label="速くする">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>
+      </button>
+    </div>
+    <button type="button" id="about-toggle" class="pill text-button" aria-expanded="false" aria-controls="about">縮尺</button>
+  </footer>
+
+  <p id="fallback" class="fallback" hidden>このブラウザでは WebGL を使えないため、3D 表示を開始できませんでした。</p>
+
+  <!-- Classic scripts (no ES modules) so the page also runs from file:// by double-click. -->
+  <script src="src/model/catalog.js"></script>
+  <script src="src/model/orbits.js"></script>
+  <script src="src/model/frames.js"></script>
+  <script src="src/model/clock.js"></script>
+  <script src="src/model/trails.js"></script>
+  <script src="src/model/survey-samples.js"></script>
+  <script src="src/model/atlas.js"></script>
+  <script src="src/view/scale.js"></script>
+  <script src="src/view/zoom.js"></script>
+  <script src="src/view/appearance.js"></script>
+  <script src="src/view/mat4.js"></script>
+  <script src="src/view/shaders.js"></script>
+  <script src="src/view/camera.js"></script>
+  <script src="src/view/atlas-renderer.js"></script>
+  <script src="src/view/renderer.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

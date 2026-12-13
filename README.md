@@ -4,7 +4,7 @@
 
 ## プロジェクト一覧
 
-56件の現役プロジェクトを目的別に案内します（2026-12-09時点）。「状態」は各 README と
+57件の現役プロジェクトを目的別に案内します（2026-12-09時点）。「状態」は各 README と
 [整理計画](docs/superpowers/plans/2026-09-27-workspace-cleanup.md) に基づく位置づけで、
 今回すべてを実行検証したという意味ではありません。
 個人データを扱うものも、ここではツールの目的と公開文書だけを案内します。
@@ -39,7 +39,7 @@
 | analytics | 数学・統計・ML の体験型教材群 | [README](analytics/README.md)・[統合ポータル](analytics/report/README.md) | 教材シリーズ | 10冊の Python メンバーと SDE Web 教材 | Python / Jupyter Book / Plotly / TypeScript |
 | finance-learning-site | 日本語の金融工学入門サイト「Folio」（複利・分散・オプション） | [README](finance-learning-site/README.md) | 静的サイト・未配信 | johnhull（入門の前段） | HTML / JavaScript / Node.js (stdlib) |
 
-### ゲーム・シミュレーター・体験アプリ（17件）
+### ゲーム・シミュレーター・体験アプリ（18件）
 
 | プロジェクト | 目的 | 入口 | 状態 | 後継・関連 | スタック |
 |---|---|---|---|---|---|
@@ -60,6 +60,7 @@
 | komorebi-3d | 喫茶店ジオラマの 3D 制作 | [README](komorebi-3d/README.md) | Blender 描画確認・UE 確認待ち | Blender / Unreal Engine | Blender / Unreal Engine / Python |
 | tokyo_subway_3d | 地下鉄の標高を再現する 3D ビューア | [README](tokyo_subway_3d/README.md) | 可視化作品 | 独立 | Python / deck.gl / MapLibre |
 | nbody-gpu | GPU による N 体計算と 3D 可視化、銀河の遊び場 | [README](nbody-gpu/README.md) | Phase 0–2 と銀河の遊び場を実装済み | NVIDIA CUDA が必要 | CuPy / VisPy |
+| solar-system-3d | 8惑星の公転から天の川・銀河分布・観測可能な宇宙まで連続ズームで探索する | [README](solar-system-3d/README.md) | PC・スマホ向けブラウザ試作 | 独立 | JavaScript / WebGL |
 
 ### 個人データ・開発環境・AI 評価（8件）
 
