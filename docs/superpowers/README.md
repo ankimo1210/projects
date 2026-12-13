@@ -5,6 +5,25 @@
 ファイルを追加したら、この表にも1行足してください（specs は設計、plans は実装手順、reviews は第三者レビュー）。
 どれも記録時点の内容で、現在の実装を保証しません。現状は各プロジェクトの README や STATUS を参照してください。
 
+## aa-frontier（仮称）
+
+| 日付 | 種別 | 文書 |
+|---|---|---|
+| 2026-12-12 | 計画 | [OpenAIとAnthropicの性能とコスト　過去1年のパレートフロンティアを追うHTMLレポート実装計画](plans/2026-12-12-aa-frontier.md) |
+
+## music-transcriber（仮称）
+
+| 日付 | 種別 | 文書 |
+|---|---|---|
+| 2026-12-07 | 計画 | [音源1ファイルから楽器別の譜面を作る　技術調査と開発計画](plans/2026-12-07-music-transcription.md) |
+
+## minpo-lean（仮称）
+
+| 日付 | 種別 | 文書 |
+|---|---|---|
+| 2026-12-09 | 仕様 | [民法（意思表示・行為能力）の Lean 4 形式化 設計書](specs/2026-12-09-minpo-lean-design.md) |
+| 2026-12-09 | 計画 | [minpo-lean Implementation Plan](plans/2026-12-09-minpo-lean.md) |
+
 ## workspace
 
 | 日付 | 種別 | 文書 |
@@ -24,6 +43,8 @@
 
 | 日付 | 種別 | 文書 |
 |---|---|---|
+| 2026-12-13 | 仕様 | [暗号資産の価格分析ダッシュボード　初版の仕様](specs/2026-12-13-market-research-crypto-design.md) |
+| 2026-12-13 | 計画 | [BTC・ETHの評価、変動要因、相対価格の実装計画](plans/2026-12-13-market-research-crypto.md) |
 | 2026-09-28 | 計画 | [Market Research Stage 3d Portfolio Export Implementation Plan](plans/2026-09-28-market-research-stage3d-export.md) |
 | 2026-09-27 | 仕様 | [工程3b: マクロ・財務データの時点別取得](specs/2026-09-27-market-macro-fundamentals-design.md) |
 | 2026-09-27 | 仕様 | [market-research 統合仕様](specs/2026-09-27-market-research-design.md) |

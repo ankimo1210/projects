@@ -114,8 +114,6 @@ the root `README.md`.
   dev tooling its own CI invokes; the shared `.venv` hides omissions that
   `uv sync --package <member>` exposes. See
   `docs/decisions/0002-workspace-green-and-declared-dependencies.md`.
-- A historical green run does not establish the cause of a current failure.
-  Compare with a relevant baseline before attributing failures to a change.
 
 ### What `make test` covers
 
@@ -126,8 +124,7 @@ research studies require; a bare `pytest` run fails them), plus
 `analytics/differential_equation/sde-book`, skipped with a notice when `npm`
 is not on PATH). Python suites outside the uv workspace (WSET, the WSET
 corpus, aisan_lbo_case, interactive-email-demo, komorebi-3d,
-tokyo_subway_3d) run with `make test-extra`. "Workspace green" does not mean
-every project was verified; run the suite you actually touched.
+tokyo_subway_3d) run with `make test-extra`.
 
 Traps when adding a suite:
 
@@ -149,7 +146,7 @@ Traps when adding a suite:
 `uv`, `cargo` / `rustc`, `node` / `npm`, `nvcc` / `g++` / `make` are present.
 **`dotnet` and `swift` / `xcodebuild` are not**, so `csharp_calc`,
 `CsharpApp`, `EitanQuest`, `NeonThread`, `WSET`, and `My Tianjin` cannot be
-built or tested here — say so rather than reporting them as checked.
+built or tested here.
 `pnpm` is not on PATH and `corepack` resolves to a Windows shim that bash
 cannot exec; use `npx --yes pnpm@11.1.0 <cmd>` for the pnpm projects.
 
@@ -177,27 +174,13 @@ archive; do not write new notes there.
 Write an ADR only when a future reader cannot reconstruct the "why"
 from the diff or log.
 
-## Development progress & recaps
+## Development status documents
 
-For comparatively large tasks (including planning, analysis, and development),
-show the user a compact overview of the full milestones, their current progress
-(done/current/pending), and the remaining steps when starting or resuming work,
-at meaningful progress updates, and in the final recap. Keep this overview
-aligned with the project's status document; do not report only the current subtask.
-
-For ongoing development, reuse the project's existing roadmap or status
-document; if none exists and progress needs to persist, use its
-`docs/STATUS.md`. Reconcile it with evidence when resuming work and update
-the current state when meaningful progress or a plan change occurs.
-Include the goal and completion criteria, milestone-wide done/current/pending
-status, validation evidence, blockers, next steps, and the update date.
-Distinguish implemented-but-unverified from complete; reflect approved plan
-changes in remaining work and completion criteria. Preserve other agents' work.
-
-Keep progress in that document, not in instruction files or an append-only
-turn diary. For a compact final recap and status guidance, consult
-`docs/templates/development-recap.md` when needed. Simple tasks need no new
-status document; do not initialize other projects' progress speculatively.
+For ongoing development, use the project's existing roadmap or status document.
+If progress needs to persist and the project has no such document, use its
+`docs/STATUS.md`. Update the current state there when progress or an approved
+plan changes. Preserve other agents' work. Reserve instruction files for
+standing rules.
 
 ## HTML reports & Artifacts
 
