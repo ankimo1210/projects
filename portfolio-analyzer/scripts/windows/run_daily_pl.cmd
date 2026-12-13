@@ -7,6 +7,6 @@ setlocal
 set OUTDIR=%USERPROFILE%\Documents\pl-daily
 if not exist "%OUTDIR%" mkdir "%OUTDIR%"
 echo [%date% %time%] start >> "%OUTDIR%\run.log"
-wsl.exe -d Ubuntu -- bash -lc "cd /home/WSL_USER/projects && if [ -f ~/.config/pl-daily.env ]; then set -a; . ~/.config/pl-daily.env; set +a; fi; /home/WSL_USER/.local/bin/uv run --no-sync python portfolio-analyzer/scripts/daily_pl_report.py --copy-to '/mnt/c/Users/%USERNAME%/Documents/pl-daily' %* \${PL_MAIL_TO:+--email \$PL_MAIL_TO}" >> "%OUTDIR%\run.log" 2>&1
+wsl.exe -d Ubuntu -- bash -lc "cd ~/projects && if [ -f ~/.config/pl-daily.env ]; then set -a; . ~/.config/pl-daily.env; set +a; fi; ~/.local/bin/uv run --no-sync python portfolio-analyzer/scripts/daily_pl_report.py --copy-to '/mnt/c/Users/%USERNAME%/Documents/pl-daily' %* \${PL_MAIL_TO:+--email \$PL_MAIL_TO}" >> "%OUTDIR%\run.log" 2>&1
 echo [%date% %time%] exit %ERRORLEVEL% >> "%OUTDIR%\run.log"
 endlocal
