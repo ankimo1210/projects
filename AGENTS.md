@@ -19,9 +19,9 @@ copy the guide into `CLAUDE.md`, or the two drift apart.
 
 - **Scope your work to one project.** Do not grep or scan the whole
   repository; search within the project directory you are working on.
-- **Paths:** The repository lives at `/home/WSL_USER/projects` in Ubuntu WSL.
+- **Paths:** The repository lives at `~/projects` in Ubuntu WSL.
   Run Git and build commands in WSL with Linux paths. For Windows-side file
-  links or operations, use `//wsl.localhost/Ubuntu/home/WSL_USER/projects/...`
+  links or operations, use `//wsl.localhost/Ubuntu~/projects/...`
   (or the corresponding UNC path for a worktree), and verify the target exists.
   Do not combine Windows drive paths with WSL paths.
 - **Do not inspect by default:** `_data/`, `_logs/`, `_archive/`,

@@ -4,7 +4,7 @@ from pathlib import Path
 from time import perf_counter,process_time
 from unittest.mock import patch
 import ast,copy,hashlib,importlib.util,json,sys,tempfile
-D=Path('/home/WSL_USER/worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec');P='task-5-full-pilot-root-saved-check-';OP='independent-saved-check-observer-v1'
+D=(Path.home() / 'worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec');P='task-5-full-pilot-root-saved-check-';OP='independent-saved-check-observer-v1'
 start=perf_counter();cpu=process_time();checks=[];forbidden_hits=[]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def read(p):return json.loads(Path(p).read_text())

@@ -207,8 +207,8 @@ body = f"""
 </section>
 
 <footer>
-  データ: /home/WSL_USER/projects/portfolio-analyzer/docs/etf-pe-tieout/data/rep_&lt;etf&gt;_levels.csv · rep_&lt;etf&gt;_tieout.csv<br>
-  スクリプト: /home/WSL_USER/projects/portfolio-analyzer/docs/etf-pe-tieout/scripts/etf_daily2.py · snap_prep.py · diag_jp.py<br>
+  データ: data/rep_&lt;etf&gt;_levels.csv · rep_&lt;etf&gt;_tieout.csv<br>
+  スクリプト: scripts/etf_daily2.py · snap_prep.py · diag_jp.py<br>
   保有: SEC NPORT-P (SMH CIK 1137360 / QQQ CIK 1067839 / XLE CIK 1064641) 2025-06-30 〜 2026-06-30 の 5 四半期 · iShares Japan 1329 / 1475 保有明細 (asOfDate 指定) 2025-06-30 〜 2026-08-31 の 15 月末<br>
   株価: yfinance 調整後終値 · 2025-07-01 〜 2026-09-10 · 米国 301 / 日本 292 営業日<br>
   作成 2026-09-12（初版 SMH のみ 2026-09-11）
