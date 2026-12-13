@@ -21,9 +21,7 @@ from time import perf_counter
 
 import numpy as np
 
-SOURCE_DEFAULT = Path(
-    "/home/WSL_USER/worktrees/johnhull-research-roadmap/johnhull/research/RB-F05/short_maturity"
-)
+SOURCE_DEFAULT = Path(__file__).resolve().parent
 MINUTES = (1, 5, 30, 60, 240, 390)
 N = 1048576
 BLOCK = 16384

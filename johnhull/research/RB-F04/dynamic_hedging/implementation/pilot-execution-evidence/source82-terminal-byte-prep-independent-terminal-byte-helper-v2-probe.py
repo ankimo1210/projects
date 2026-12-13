@@ -1,7 +1,7 @@
 from pathlib import Path
 import ast,copy,hashlib,importlib.util,json,os,subprocess,tempfile,time,traceback,types
 from unittest.mock import patch
-D=Path('/home/WSL_USER/worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec')
+D=(Path.home() / 'worktrees/johnhull-storage-codec/.superpowers/sdd/2026-10-10-dynamic-storage-codec')
 W=D.parents[2]
 def load(name,path):
  spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m

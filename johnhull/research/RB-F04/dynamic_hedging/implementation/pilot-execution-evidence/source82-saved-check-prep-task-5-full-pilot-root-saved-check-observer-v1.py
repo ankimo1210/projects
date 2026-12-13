@@ -24,9 +24,7 @@ ORIGINAL_GUARD_SHA = "9e794bd4ec46c72d240a264fdf2dd722297455baf2f3cd0d07243f6d7a
 ORIGINAL_NATIVE = D / "task-5-formal-pilot-root-v3"
 ORIGINAL_PIDS = [372314, 372315, 372316]
 BASE_MONITOR_SHA = "a53a73cfc420e2745f8d8d2cb72a6171ab2d166781126b9a96869afb88053981"
-HISTORICAL_D = Path(
-    "/home/WSL_USER/worktrees/johnhull-research-roadmap/.superpowers/sdd/2026-10-09-dynamic-cross-model-hedging"
-)
+HISTORICAL_D = (Path.home() / "worktrees/johnhull-research-roadmap/.superpowers/sdd/2026-10-09-dynamic-cross-model-hedging")
 SOURCE_IDENTITY = "75ac0db805e437af50fc101d6f82d1c9df26ff433897726b8800d107e72af29e"
 SOURCE_NATIVE_IDENTITY = "ef14264e5127ca5edbab5b642505fc7505589e351a8d64cba0b9387574cfb9c7"
 SOURCE_EVIDENCE_NAME = "task-5-formal-prior-lock-rebind-evidence-v5.json"

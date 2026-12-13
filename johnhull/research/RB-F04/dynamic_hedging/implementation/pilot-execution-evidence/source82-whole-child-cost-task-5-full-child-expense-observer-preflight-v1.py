@@ -153,7 +153,7 @@ def fixture(root, code=0, budget=30.0):
         "original_bindings": binding,
         "receipt_directory": str(root / "full-child-receipts"),
         "whole_child_observation_wall_budget_seconds": budget,
-        "python_executable": "/home/WSL_USER/projects/.venv/bin/python",
+        "python_executable": str(Path.home() / "projects/.venv/bin/python"),
         "original_administrative_limits": {
             k: cg[k]
             for k in (
@@ -192,7 +192,7 @@ def main():
             child, cg, cgb, gp, gs, g, copy = fixture(base / "baseline")
             r = subprocess.run(
                 [
-                    "/home/WSL_USER/projects/.venv/bin/python",
+                    str(Path.home() / "projects/.venv/bin/python"),
                     "-B",
                     str(child),
                     "--guard",
