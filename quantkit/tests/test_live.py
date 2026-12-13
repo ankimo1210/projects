@@ -24,7 +24,10 @@ pytestmark = pytest.mark.skipif(
 def test_live_sec_edgar_point_in_time():
     from quantkit.data.fundamentals import SecEdgarConnector, fundamental_as_of
 
-    c = SecEdgarConnector(user_agent="quantkit-research live test (contact@example.com)")
+    user_agent = os.environ.get("SEC_USER_AGENT")
+    if not user_agent:
+        pytest.skip("set SEC_USER_AGENT with your EDGAR contact to run the live test")
+    c = SecEdgarConnector(user_agent=user_agent)
     facts = c.fetch_facts(320193)  # Apple
     assert facts.get("entityName")
     obs = SecEdgarConnector.concept_observations(facts, "NetIncomeLoss")

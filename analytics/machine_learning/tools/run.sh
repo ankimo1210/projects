@@ -2,7 +2,7 @@
 # Build, execute (in place), and error-check one notebook.
 # usage: bash run.sh build_nb02.py 02_data_preprocessing_and_features
 set -euo pipefail
-ROOT=/home/WSL_USER/projects
+ROOT=${HOME}/projects
 ML="$ROOT/analytics/machine_learning"
 build="$1"
 nb="$2"

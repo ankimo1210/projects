@@ -211,7 +211,7 @@ def markdown(summary: dict) -> str:
         "## 再実行・保存",
         "",
         "```bash",
-        "cd /home/WSL_USER/projects",
+        "cd ~/projects",
         "uv run --no-sync python market-research/scripts/analysis/japan_noi_adr.py",
         "uv run --no-sync python market-research/scripts/analysis/japan_noi_naf.py",
         "uv run --no-sync python market-research/scripts/analysis/japan_noi_comforia.py",
