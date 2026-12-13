@@ -178,3 +178,53 @@ ALFRED・e-Stat・SECのライブ疎通は未実施です。独立レビュー�
 
 Binance入力SHA256: `a8c9098137659555289a1ffac9394c45193cf1e0924c4f23ef79a01b8b6808d2`。
 ライブの入力実体はGitへ入れていません。取得元の将来の稼働や任意の銘柄・期間まで保証する結果ではありません。
+
+## 暗号資産の価格分析
+
+WSLのリポジトリルートで実行する。実行例は2025年初から2026年12月12日まで。
+保存中は同じDuckDBに別プロセスからアクセスしない。1回の取得は1銘柄ずつ行う。
+価格はUSD建てで統一し、既存のBinance UTC日足は別系列として残す。
+
+```bash
+export MARKET_RESEARCH_DATA_ROOT="$PWD/_data/market-research/crypto"
+root="$MARKET_RESEARCH_DATA_ROOT"
+
+# 1商品・1暦年以内。比較3銘柄を使わなければ BTC-USD ETH-USD の2件でよい。
+for product in BTC-USD ETH-USD SOL-USD ADA-USD XRP-USD; do
+    for year in 2025 2026; do
+        end="$year-12-31"
+        if [ "$year" = 2026 ]; then end=2026-12-12; fi
+        uv run --no-sync python market-research/scripts/fetch_crypto_closes.py \
+            --data-root "$root" --product "$product" --start "$year-01-01" --end "$end" || break
+    done
+done
+
+for pair in XNAS:QQQ XNYS:GLD; do
+    uv run --no-sync market-research --data-root "$root" fetch-prices \
+        --provider yfinance --market "${pair%:*}" --symbol "${pair#*:}" \
+        --provider-symbol "${pair#*:}" --currency USD --timezone America/New_York \
+        --adjustment raw --start 2025-01-01 --end 2026-12-12 > /dev/null || break
+done
+uv run --no-sync market-research --data-root "$root" snapshots --limit 20
+```
+
+実質金利・ドル指数を追加する場合は既存の `FRED_API_KEY` 設定を使う。
+マクロは1系列につき対象期間を含む1版を選ぶ。
+
+```bash
+for pair in DFII10:percent DTWEXBGS:index; do
+    uv run --no-sync market-research --data-root "$MARKET_RESEARCH_DATA_ROOT" fetch-macro \
+        --provider alfred --series-id "${pair%:*}" --unit "${pair#*:}" --frequency daily \
+        --seasonal-adjustment nsa --start 2025-01-01 --end 2026-12-12 || break
+done
+```
+
+- [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles) の時間足を12日ずつ取得する。日付Dの翌日00時UTCに終わる足と、Dの米国株引けに終わる足の終値を抽出する。NY引けは夏時間・冬時間・短縮日で異なる。売買のない時間の補完はしない。CLIの `missing` は取得開始までに終了すべき時点のうち欠落した件数。
+- 米国株の休場を挟む区間には週末分も含む。UTC日末表示は暗号資産だけを表示する。取引日表と保存時の引けが不一致の場合は版を確認する。金はGLDの1口価格を使い、金現物1オンスと区別する。
+- 更新時は当年の年初から新しい終端までを取り直す。ETFとマクロは調査期間の全体を取り直す。取得後に「現在時刻に更新」→「履歴の長い版を選択」を押す。自動選択は期間が長い順、同じ長さなら取得が新しい順。価格は互いに重ならない期間をまとめ、マクロは系列ごとに1版。短い新版を使う場合は「利用する保存版」で選び直す。手動で期間を重ねると当該系列は利用できない。
+- 自動選択は保存版を部分的に切り出さない。例えば1〜11月の版と11〜12月の版だけがあると、前者を選び12月は対象から外れる。終了日と銘柄ごとの最終有効時刻を確認する。元ファイルの照合に失敗した銘柄は警告を出して除き、復旧後の画面操作で再照合する。
+- ETFの分割等が疑われるときは「ETFの異常区間を除外」に `QQQ,2026-01-05,分割を調査中` のように、変化区間の終了日と理由を入れる。無効な入力はエラーを示し、同じ版・基準時刻での直前の有効な指定を維持する。除外対象のリターンは欠測とし、元の価格は残す。概況の基準値、該当ペアの価格比の図と分位は除外した区間の終端から再開する。全行を空にすると除外を解除する。
+- 画面では「基準時刻」以前に取得・公表済みの版だけを読む。過去の各終了日にはその版の経済日の値を使う。金利・ドルの観測時刻はNY引けと異なる場合がある。マクロの公表が遅れると当該モデルは欠測になる。価格のみの分析に戻す場合は実質金利とドルの選択を外す。事後の同時変動の説明に限られ、売買時に得られた予測成績を示さない。
+- M1はQQQとGLD、任意で実質金利の変化幅（bp）・広義ドルの対数変化を加える。M2はさらにSOL・ADA・XRPの等ウェイト対数変化からM1との共動を除いた成分を使う。3銘柄は事後に固定しており、暗号資産全体の指数とは区別する。直前の推定窓の2倍以内で90または252個の有効区間を取る。
+- 1・3・5年の分位は当日を除く期間で8割以上の観測と期間全体を覆う履歴が必要。連続する極端な分位では初日だけを数え、満了前の重複と欠測を挟む結果は除外する。分位の高さや安さだけで平均回帰を判断しない。
+- JSONには金と保有主体別の仮定を保存する。日付や価格の版、決済残高の試算値、APIキーは含まない。同じ分析を再現するには画面の出典欄にある版IDと基準時刻、終了日、推定条件も控える。

@@ -105,15 +105,20 @@ def _render_macro_only(
                 st.info("この画面には価格snapshotが必要です。")
 
 
+def _update_cutoff() -> None:
+    st.session_state.saved_as_of = datetime.now(UTC).isoformat()
+
+
 def render_real_app() -> None:
     """Show local snapshots without triggering any provider request."""
     default_root = os.environ.get(
         "MARKET_RESEARCH_DATA_ROOT", str(Path.home() / ".local/share/market-research")
     )
     root = st.sidebar.text_input("保存先（WSLパス）", value=default_root)
-    as_of_text = st.sidebar.text_input(
-        "基準時刻（タイムゾーン付き）", value=datetime.now(UTC).replace(microsecond=0).isoformat()
-    )
+    if "saved_as_of" not in st.session_state:
+        _update_cutoff()
+    as_of_text = st.sidebar.text_input("基準時刻（タイムゾーン付き）", key="saved_as_of")
+    st.sidebar.button("現在時刻に更新", key="saved_now", on_click=_update_cutoff)
     try:
         as_of = datetime.fromisoformat(as_of_text)
         if as_of.utcoffset() is None:
@@ -122,15 +127,20 @@ def render_real_app() -> None:
     except ValueError:
         st.error("基準時刻はタイムゾーン付きISO形式で入力してください。")
         return
-    st.title("market-research")
-    st.caption("保存済みデータ | 明示snapshotのみ | 通信なし | 個人口座データなし")
+    crypto = st.sidebar.radio("分析", ("市場全般", "暗号資産"), key="saved_view") == "暗号資産"
+    if not crypto:
+        st.title("market-research")
+        st.caption("保存済みデータ | 明示snapshotのみ | 通信なし | 個人口座データなし")
     try:
         with ResearchStore(Path(root)) as store:
+            recent = store.snapshots(1000)
             snapshots = {
                 item.snapshot_id: item
-                for item in store.snapshots(1000)
+                for item in recent
                 if item.complete and item.observed_at <= as_of
             }
+            if later := sum(s.complete and s.observed_at > as_of for s in recent):
+                st.sidebar.caption(f"一覧のうち基準時刻より後に取得した完了版　{later}件")
             extra_ids_text = st.sidebar.text_area(
                 "追加snapshot ID（1行1件）",
                 help="一覧に出ない古いsnapshotをIDで読み込みます。最大20件。",
@@ -153,6 +163,11 @@ def render_real_app() -> None:
                     st.sidebar.warning(f"未完了または基準時刻より未来のsnapshotです: {snapshot_id}")
                     continue
                 snapshots[snapshot_id] = item
+            if crypto:
+                from .app_crypto import render_crypto_app
+
+                render_crypto_app(store, snapshots, as_of=as_of)
+                return
             macro_options = tuple(
                 snapshot_id
                 for snapshot_id, item in snapshots.items()
@@ -204,7 +219,7 @@ def render_real_app() -> None:
             price_options = tuple(
                 snapshot_id
                 for snapshot_id, item in snapshots.items()
-                if item.key.dataset == "prices"
+                if item.key.dataset == "prices" and item.key.interval == "1d"
             )
             selected_prices = st.sidebar.multiselect(
                 "価格snapshot",

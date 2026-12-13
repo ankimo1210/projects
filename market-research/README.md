@@ -10,6 +10,30 @@
 [設計仕様](../docs/superpowers/specs/2026-09-27-market-research-design.md)と
 [進捗](docs/STATUS.md)と[工程3初版の受入記録](docs/STAGE3_ACCEPTANCE.md)を参照してください。
 
+## 暗号資産の価格分析
+
+BTCの定着に必要な保有額と、BTC・ETHの短期変動を別々に調べます。
+「保存データ → 暗号資産」で版を選びます。データのない環境では「計算例を開く」で
+仮定のBTC価格から評価・逆算を試せます。画面を開いてもデータの取得や取引は行いません。
+
+```bash
+export MARKET_RESEARCH_DATA_ROOT="$PWD/_data/market-research/crypto"
+uv run --no-sync streamlit run market-research/app/main.py --server.address 127.0.0.1 --server.port 8519 --server.headless true
+```
+
+起動後は[暗号資産の保存履歴を開く](http://127.0.0.1:8519/?view=crypto&snapshot=latest)と、
+履歴が長い版を優先し、同じ長さでは新しい取得を選び、銘柄ごとに重複しない期間をまとめます。
+選択の変更は「利用する保存版」から行えます。URLの指定を省くと従来の合成デモが開きます。
+
+| 画面 | 読み方 |
+|---|---|
+| 概況 | 終了日と1・5・20区間を選び、BTC・ETHの騰落率、定着時の必要総額、ETH/BTCの分位を確認。残差の絶対値が最大の日から日次の内訳へ移動 |
+| 評価・逆算 | 定着確率・割引率・失敗時価値などを変え、価格一致線を確認。金の想定と保有主体別配分をJSONで保存・復元 |
+| 変動要因 | 対象銘柄、推定窓、追加要因を選ぶ。寄与と残差は対数変化、説明力は過去平均に対する学習外の二乗誤差の減少率 |
+| 相対価格 | ETH/BTC、BTC/GLD、BTC/QQQの過去分位、β調整差、極端な分位に入った後の5・20区間の変化を比較 |
+
+[取得手順とデータの制限](docs/DATA.md#暗号資産の価格分析)・[計算式と仮定](../docs/superpowers/specs/2026-12-13-market-research-crypto-design.md)・[実装と検証](docs/STATUS.md)。
+
 ## 起動（WSL、リポジトリルートから）
 
 **Mag7の株価・決算・PER/PBR・財務をHTMLで比較する場合:**

@@ -15,6 +15,10 @@ from market_research.research.run_store import load_demo_run, save_current_demo_
 from market_research.services import build_demo_run
 
 st.set_page_config(page_title="market-research", layout="wide")
+if "data_mode" not in st.session_state and st.query_params.get("view") == "crypto":
+    st.session_state.data_mode = "保存データ"
+    st.session_state.saved_view = "暗号資産"
+    st.session_state.crypto_latest_requested = st.query_params.get("snapshot") == "latest"
 data_mode = st.sidebar.radio("データ", ("合成デモ", "保存データ"), key="data_mode")
 if data_mode == "保存データ":
     from market_research.app_real import render_real_app

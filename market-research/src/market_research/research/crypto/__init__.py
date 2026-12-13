@@ -1,0 +1,1 @@
+"""Offline crypto market research."""
