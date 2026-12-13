@@ -1,5 +1,5 @@
 // Render both modes headlessly: node viewer/shot.mjs  (serve the project root on :8137 first)
-import { chromium } from '/home/WSL_USER/projects/b737-ops-sim/node_modules/.pnpm/playwright@1.62.1/node_modules/playwright/index.mjs';
+import { chromium } from '../../b737-ops-sim/node_modules/.pnpm/playwright@1.62.1/node_modules/playwright/index.mjs';
 const out = process.argv[2] || '/tmp';
 const b = await chromium.launch({ args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport:{width:1440,height:900}, deviceScaleFactor:1 });

@@ -20,7 +20,7 @@ from hullkit._dsinc_types import PricingFailure, PutContract, SpectralConfig, Va
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[2]
-DATA_ROOT = Path("/home/WSL_USER/projects/_data/johnhull/DSINC")
+DATA_ROOT = (Path.home() / "projects/_data/johnhull/DSINC")
 THRESHOLDS = {"paper": 6e-6, "price": 2e-5, "refinement": 5e-6, "root": 1e-8, "coverage": 0.9}
 BUDGETS = {
     "job_seconds": 180,
