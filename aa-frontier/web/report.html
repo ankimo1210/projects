@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>性能とコストの最前線｜OpenAI・Anthropic</title>
+<style>
+<!--STYLE-->
+:root{
+  --openai:var(--ink);
+  --anthropic:var(--series-1);
+  --favorable:color-mix(in srgb,var(--cat-6) 10%,var(--surface));
+  --opposite:color-mix(in srgb,var(--ink-3) 5%,var(--surface));
+  --soft-rule:color-mix(in srgb,var(--rule) 60%,var(--surface));
+}
+[hidden]{display:none!important}
+.wrap{max-width:1380px}
+.mast{padding:17px 0 0}
+.eyebrow{padding:0 2px 11px;align-items:center;font-size:12px;letter-spacing:.08em}
+.eyebrow b{margin-left:auto;letter-spacing:.02em}
+h1{font-size:clamp(26px,2.5vw,37px);line-height:1.2;letter-spacing:-.025em;margin:0;font-weight:600}
+.small, .field, label{font-size:var(--text-label);color:var(--ink-3)}
+.small{line-height:1.65;margin:8px 0}
+.controls,.charts{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls label{display:flex;align-items:center;gap:6px}
+select,button,input{font:inherit;color:var(--ink);accent-color:var(--accent)}
+select,button,input[type=number]{background:var(--surface);border:1px solid var(--rule);border-radius:7px;padding:6px 9px;max-width:100%;min-height:36px}
+select{font-size:14px;min-width:0}
+button,select,input[type=range],summary{cursor:pointer}
+button:hover,button:focus-visible{background:var(--accent-wash)}
+button:disabled{cursor:default;opacity:.38}
+label{font-weight:500}
+input[type=number]{font-family:var(--mono);font-size:16px;width:116px}
+figure{margin-top:14px;padding:22px 24px}
+#stage{margin:0;border-color:var(--soft-rule);padding:21px 26px 15px}
+.chartTop,.captionLine,.legendBar,.settings{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.scope{margin:8px 0 15px;font-size:13px}
+.legendBar{margin:0 0 6px;gap:6px 12px}
+.legend{margin:0;gap:6px 18px;font:500 13px var(--sans);color:var(--ink)}
+.legend span{gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%}
+.legend.mixed .brand{width:14px;height:5px;border-radius:2px}
+.legend i.solid{background:var(--ink)}
+.legend i.diamond{border:2px solid var(--ink);border-radius:0;transform:rotate(45deg);margin:0 2px;background:var(--surface)}
+.legend b{font-weight:inherit}
+.legend i.line{width:23px;height:0;border-top:2px dotted var(--ink-2);border-radius:0}
+.legend i.quad{width:17px;height:12px;border-radius:2px;background:var(--favorable);border:1px solid color-mix(in srgb,var(--cat-6) 34%,var(--surface))}
+.settings{gap:6px 14px}
+.settings select{font-size:12px;min-height:30px;padding:3px 6px}
+.settings label{display:flex;align-items:center;font-size:13px;gap:6px;color:var(--ink-2);cursor:pointer}
+.settings input{width:15px;height:15px;margin:0}
+.scaleSwitch{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--ink-2)}
+.scaleSwitch>span{margin-right:5px}
+.scaleSwitch .choices{display:flex;border:1px solid var(--rule);border-radius:7px;padding:2px;gap:2px;background:var(--surface-3)}
+.scaleSwitch label{position:relative}
+.scaleSwitch label span{padding:3px 10px;line-height:1.5;font-size:12px;font-weight:600;border-radius:5px;white-space:nowrap}
+.scaleSwitch input{position:absolute;width:100%;height:100%;opacity:0;cursor:pointer}
+.scaleSwitch input:hover+span{background:var(--surface-2)}
+.scaleSwitch input:checked+span{background:var(--ink);color:var(--surface)}
+.scaleSwitch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.scaleSwitch input:disabled{cursor:not-allowed}
+.scaleSwitch input:disabled+span{opacity:.5}
+.axisBar{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:8px 0 3px;border-top:1px solid var(--soft-rule);font-size:12px;color:var(--ink-2)}
+.limitsX{display:grid;align-items:center;grid-template-columns:88px minmax(0,1fr) 88px auto;gap:10px}
+.limitsX input[type=number],.limitsX button{min-height:30px;padding:3px 7px;font-size:13px}
+.limitsX input[type=number]{width:100%;min-width:0;text-align:center;appearance:textfield}
+.limitsX input[type=number]::-webkit-inner-spin-button,.limitsX input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
+.limitsX input::placeholder{opacity:1;color:var(--ink-3)}
+.limitsX input[aria-invalid=true]{border-color:var(--accent)}
+#xReset{white-space:nowrap;font-size:12px}
+#xShown{font-variant-numeric:tabular-nums;min-width:101px;text-align:right;white-space:nowrap}
+#xError{margin:3px 0;text-align:center;font-size:13px;color:var(--accent)}
+.xTrack{position:relative;height:30px;min-width:0}
+.xRail{position:absolute;left:8px;right:8px;top:13px;height:4px;border-radius:3px;background:var(--soft-rule)}
+#xFill{position:absolute;height:100%;border-radius:3px;background:var(--accent)}
+.xTrack input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;appearance:none;background:none;pointer-events:none;touch-action:none}
+.xTrack input::-webkit-slider-thumb{appearance:none;pointer-events:auto;width:16px;height:16px;cursor:ew-resize;background:var(--surface);border:3px solid var(--accent);border-radius:50%}
+.xTrack input::-moz-range-thumb{box-sizing:border-box;pointer-events:auto;width:16px;height:16px;cursor:ew-resize;background:var(--surface);border:3px solid var(--accent);border-radius:50%}
+.xTrack input:focus-visible{outline-offset:0;border-radius:6px}
+#plot{width:100%;isolation:isolate}
+#plot .grid{stroke:var(--rule);stroke-opacity:.67;stroke-width:1;shape-rendering:crispEdges;pointer-events:none}
+#plot .grid .major{stroke:var(--rule-2);stroke-opacity:.55}
+#plot .grid .axis{stroke:var(--rule-2);stroke-opacity:.85}
+#plot .empty{paint-order:stroke;stroke:var(--surface);stroke-width:4;stroke-linejoin:round}
+.plotFrame{position:relative}
+#early{position:absolute;top:12%;left:10%;pointer-events:none;opacity:0;transition:opacity .25s;color:var(--ink-2);font-size:13px;line-height:1.7}
+#early.active{opacity:1;background:var(--favorable);box-shadow:0 0 0 6px var(--favorable)}
+#early strong{display:block;font:600 clamp(16px,1.55vw,21px)/1.65 var(--sans);color:var(--ink)}
+#coverageNote{font-weight:600;color:var(--accent)}
+@media(prefers-reduced-motion:reduce){#early{transition:none}}
+svg text{font:12px var(--sans);letter-spacing:0;font-variant-numeric:tabular-nums}
+svg .direct{font:500 12px var(--sans);fill:var(--ink);stroke:var(--surface);stroke-width:3.5;stroke-linejoin:round;paint-order:stroke}
+svg .axisLabel{font:500 13px var(--sans);fill:var(--ink)}
+svg [tabindex]{cursor:pointer}
+svg [tabindex]:focus-visible{outline:none;stroke:var(--accent);stroke-width:3}
+#tip{white-space:pre-line;max-width:min(365px,88vw);font:13px/1.7 var(--sans)}
+.player{display:flex;align-items:center;gap:14px;border-top:1px solid var(--soft-rule);padding:13px 0 3px;margin-top:7px}
+.transport{display:flex;align-items:center;gap:3px}
+.transport button{display:grid;place-items:center;background:none;border:0;min-width:32px;height:38px;padding:0}
+.transport button:not(:disabled):hover{background:var(--surface-2)}
+.transport #play{background:var(--ink);color:var(--surface);border-radius:50%;width:42px;height:42px}
+.transport #play:hover{background:var(--accent)}
+.transport svg{width:18px;height:18px;fill:currentColor}
+#date{font:600 18px var(--mono);letter-spacing:-.035em;white-space:nowrap;color:var(--ink)}
+.track{position:relative;flex:auto;min-width:80px;margin:0 4px}
+#day{width:100%;margin:0;display:block;position:relative;height:24px;appearance:none;background:none;z-index:2;touch-action:pan-y}
+#day::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border:2px solid var(--surface);border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#day::-moz-range-thumb{border:2px solid var(--surface);border-radius:50%;background:var(--accent)}
+.rail{position:absolute;left:7px;right:7px;top:10px;height:4px;background:var(--soft-rule);border-radius:6px}
+#progress{background:var(--accent);height:100%;border-radius:6px;transform-origin:left;transform:scaleX(0)}
+#marks i{position:absolute;top:-2px;margin-left:-4px;width:8px;height:8px;background:var(--rule-2);border-radius:50%}
+#marks .past{background:var(--accent)}
+.labels{position:relative;font:11px/1.5 var(--mono);color:var(--ink-3);display:flex;justify-content:space-between;white-space:nowrap}
+#quarters span{position:absolute;top:0;transform:translateX(-50%)}
+@media(max-width:920px){#quarters{display:none}}
+#speed{padding:4px;min-height:31px;font-size:13px}
+#count{font:500 13px var(--sans);color:var(--ink-2);white-space:nowrap;min-width:130px;font-variant-numeric:tabular-nums}
+.readingRow{display:flex;gap:6px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.reading{font-size:14px;line-height:1.6;color:var(--ink-2);min-height:23px;overflow-wrap:anywhere}
+.reading strong{font-weight:600;color:var(--accent);margin-right:10px}
+#compareDay,#agentJump{font-size:12px;min-height:30px;padding:3px 9px;color:var(--accent)}
+#estimateNotes,#agentNotes{max-width:var(--wide);margin:16px auto 0}
+#estimateNotes summary,#agentNotes summary{font-size:14px}
+#estimateNotes p,#agentNotes p{font-size:14px;line-height:1.8}
+#quarters .boundary{color:var(--accent);font-weight:600}
+#marks .boundary{width:2px;height:14px;top:-5px;margin-left:-1px;background:var(--accent)}
+figcaption#caption{border:0;padding:0;margin-top:5px;color:var(--ink-3);font-size:12px}
+section,footer{max-width:var(--wide);margin-left:auto;margin-right:auto}
+#summary{font-size:14px;margin:10px 0 0;color:var(--ink-2);line-height:1.7}
+h2{font-size:clamp(22px,3vw,28px)}
+section{padding-top:34px}
+.charts figure{min-width:0;padding:18px}
+.value{font:700 31px var(--serif);font-variant-numeric:tabular-nums;display:inline-block;margin-right:10px}
+.delta{color:var(--accent);font-weight:700;font-size:var(--text-small)}
+.chartName{font-size:var(--text-small);line-height:1.5;min-height:26px}
+.tw{margin-top:14px}
+td,th{padding:10px 12px}
+td.wrapCell{text-align:left;white-space:normal;line-height:1.6;min-width:168px}
+#details .agentLabel{white-space:normal;min-width:210px;max-width:310px;line-height:1.5}
+#cHead{white-space:normal;min-width:130px;line-height:1.5}
+td button{font:var(--text-label) var(--mono);padding:5px 8px;min-height:30px}
+details{margin-top:16px}
+summary{font-weight:700;font-size:15px}
+.note{margin:24px 0 0;max-width:none}
+footer{margin-top:30px}
+@media(max-width:980px){
+ .axisBar{gap:6px 9px}
+ .limitsX{grid-template-columns:74px minmax(0,1fr) 74px auto;gap:7px}
+ #stage{padding:18px 16px 12px}
+ .controls{gap:6px}
+ .legend{gap:4px 12px}
+ .settings{gap:5px 12px}
+ .player{gap:8px}
+ #count{font-size:12px}
+}
+@media(max-width:740px){
+ .axisBar{grid-template-columns:auto 1fr auto;gap:4px 8px}
+ .limitsX{grid-row:2;grid-column:1/-1;grid-template-columns:66px minmax(0,1fr) 66px auto;gap:5px}
+ .limitsX input[type=number],.limitsX button{padding:2px 3px;font-size:12px}
+ #xShown{min-width:0;font-size:11px}
+ .rangeCaption{font-size:11px;text-align:center}
+ .rangeCaption span:first-child{display:none}
+ .scaleSwitch label span{padding:3px 6px}
+ body{padding:0 9px 45px}
+ .mast{padding:10px 0 0}
+ .eyebrow{letter-spacing:.035em;gap:3px 8px;font-size:10px;padding-bottom:7px}
+ .eyebrow b{margin-left:0}
+ #period{display:none}
+ .charts{grid-template-columns:1fr;gap:0}
+ #stage,figure{padding:14px 10px}
+ h1{font-size:clamp(20px,5vw,25px)}
+ .scope{margin:6px 0 9px;font-size:12px}
+ #early{top:9%;left:15%;font-size:12px;max-width:80%}
+ .controls{width:100%}
+ .controls label{min-width:0;flex:auto;max-width:100%}
+ .controls select{font-size:13px;min-height:32px;padding:4px;width:100%}
+ .legend,.settings label{font-size:12px}
+ .legend{gap:4px 11px}
+ .legend span{gap:4px}
+ .legend i{width:8px;height:8px}
+ .settings select{font-size:11px;min-height:26px}
+ .player{display:grid;grid-template-columns:auto 1fr auto;gap:8px 4px;padding-top:10px}
+ .track{grid-column:1/-1;grid-row:1}
+ .transport button{min-width:27px;height:32px}
+ .transport #play{width:37px;height:37px}
+ #date{text-align:center;font-size:16px}
+ #count{grid-column:1/-1;text-align:left}
+ .value{font-size:27px}
+ svg text,svg .direct{font-size:11px}
+ svg .axisLabel{font-size:12px}
+ .reading,figcaption#caption{font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="mast">
+  <div class="eyebrow"><span>OpenAI × Anthropic</span><span id="period"></span><b id="stamp"></b></div>
+</header>
+<noscript>図を閲覧するにはJavaScriptを有効にしてください。</noscript>
+<figure id="stage" aria-labelledby="plotTitle">
+  <div class="chartTop">
+    <h1 id="plotTitle">性能とコストの最前線</h1>
+    <div class="controls">
+      <label><select id="mode" aria-label="比較方法"></select></label>
+      <label id="metricBox"><select id="metric" aria-label="性能指標"></select></label>
+      <label id="costBox"><select id="cost" aria-label="横軸の指標"></select></label>
+      <label id="methodBox" hidden><select id="method" aria-label="実測値と推定値の表示"></select></label>
+    </div>
+  </div>
+  <p class="small scope"><span id="scope"></span> <span id="coverageNote"></span></p>
+  <div class="legendBar">
+    <div class="legend" id="legend">
+      <span><i class="brand" style="background:var(--openai)"></i><b id="openaiKey">OpenAI</b></span>
+      <span><i class="brand" style="background:var(--anthropic)"></i><b id="anthropicKey">Anthropic</b></span>
+      <span id="observedKey" hidden><i class="solid"></i>AA実測</span>
+      <span id="estimatedKey" hidden><i class="diamond"></i>独自推定</span>
+      <span><i class="line"></i><b id="frontLegend">パレート前線</b></span>
+      <span><i class="quad"></i><b id="quadKey">低コスト・高性能</b></span>
+    </div>
+    <div class="settings">
+      <label id="zoomBox"><input id="zoom" type="checkbox">50点以上</label>
+      <label><input id="byCompany" type="checkbox"><span id="companyLabel">会社別の前線</span></label>
+      <select id="labels" aria-label="モデル名の表示">
+        <option value="auto">モデル名を表示</option><option value="front">前線の名前だけ</option><option value="none">モデル名を隠す</option>
+      </select>
+    </div>
+  </div>
+  <div class="axisBar">
+    <div class="scaleSwitch" id="xScale" role="radiogroup" aria-label="横軸のスケール">
+      <span>横軸</span>
+      <div class="choices">
+        <label id="logChoice"><input type="radio" name="xScale" id="scaleLog" value="log" checked><span>対数 (Log)</span></label>
+        <label title="通常の目盛り。等しい差を同じ間隔で表示"><input type="radio" name="xScale" id="scaleLinear" value="linear"><span>線形</span></label>
+      </div>
+    </div>
+    <div class="rangeCaption"><span>表示範囲 </span><span id="rangeUnit"></span></div>
+    <div class="limitsX" role="group" aria-label="横軸の表示範囲">
+      <input type="number" id="xMin" min="0" step="any" inputmode="decimal" aria-label="横軸の下限" aria-describedby="xError" title="下限を入力。空欄で自動">
+      <div class="xTrack">
+        <div class="xRail"><div id="xFill"></div></div>
+        <input type="range" id="xMinSlider" min="0" max="1000" value="0" aria-label="横軸の下限を調整">
+        <input type="range" id="xMaxSlider" min="0" max="1000" value="1000" aria-label="横軸の上限を調整">
+      </div>
+      <input type="number" id="xMax" min="0" step="any" inputmode="decimal" aria-label="横軸の上限" aria-describedby="xError" title="上限を入力。空欄で自動">
+      <button id="xReset" title="横軸を自動範囲に戻す">全範囲</button>
+    </div>
+    <output id="xShown" aria-live="off"></output>
+  </div>
+  <p id="xError" role="alert" hidden></p>
+  <div class="plotFrame">
+    <svg id="plot" role="group" aria-label="費用と性能の散布図"></svg>
+    <div id="early" aria-hidden="true"><strong id="earlyCount"></strong><span id="nextDate"></span></div>
+  </div>
+  <div class="player">
+    <div class="transport">
+      <button id="prev" aria-label="前の公開日" title="前の公開日"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h2v12H4zM16 4 7 10l9 6Z"/></svg></button>
+      <button id="play" aria-label="再生" title="再生"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="playIcon" d="M5 2 18 10 5 18Z"/></svg></button>
+      <button id="next" aria-label="次の公開日" title="次の公開日"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 4h2v12h-2zM4 4l9 6-9 6Z"/></svg></button>
+    </div>
+    <output id="date" for="day" aria-live="off"></output>
+    <div class="track" id="slider">
+      <div class="rail"><div id="progress"></div><div id="marks"></div></div>
+      <input type="range" id="day" min="0" step="any" aria-label="比較日">
+      <div class="labels"><span id="from"></span><span id="quarters"></span><span id="until"></span></div>
+    </div>
+    <select id="speed" aria-label="再生速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <span id="count"></span>
+  </div>
+  <div class="readingRow">
+    <div id="reading" class="reading" aria-live="polite"></div>
+    <button id="compareDay" hidden></button>
+    <button id="agentJump" hidden></button>
+  </div>
+  <figcaption id="caption"></figcaption>
+</figure>
+<details id="agentNotes" hidden>
+  <summary>実測の範囲と推定の誤差を確認する</summary>
+  <p id="agentScope"></p>
+  <p>AA は2026年5月に初版、11月に v2.1 を公開しました。ここでは v2.1 の FrontierCode-AA 2.0、Terminal-Bench 4.1、SWE-Atlas-QnA-AA を等しく重み付けした指数で比較します。異なる版の点数は混ぜていません。モデルの公開日に各設定が利用可能だったかは未確認です。</p>
+  <p id="agentFit"></p>
+  <div class="tw"><table><thead><tr><th>横軸</th><th>ずれの中央値</th><th>2倍以上のずれ</th><th>実測の前線と一致した設定</th></tr></thead>
+    <tbody id="agentValidation"></tbody></table></div>
+  <p>ずれは実測値と推定値の大きい方を小さい方で割った倍率です。右端は実測で前線に入った設定のうち、検証時の予測でも前線に入った数です。推定対象の誤差は検証時より大きくなる可能性があります。</p>
+  <p id="agentLimits"></p>
+  <p>出典　<a href="https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex">AAの比較表</a>　·　<a href="https://artificialanalysis.ai/methodology/coding-agents-benchmarking">評価方法と版の履歴</a></p>
+</details>
+<details id="estimateNotes" hidden>
+  <summary>推定方法と誤差を確認する</summary>
+  <p id="estimateScope"></p>
+  <p>OpenRouter に掲載された AA の HLE、CritPt、AA-LCR を使い、4指標の推定には Terminal-Bench 4.1 を加えます。タスク単価の推定には、入出力のトークン単価、推論設定、提供会社も使います。総合指数と単価の対数を別々にリッジ回帰で推定しました。</p>
+  <p id="validationScope"></p>
+  <div class="tw"><table><thead><tr><th>推定方法</th><th>指数の平均絶対誤差</th><th>単価のずれの中央値</th><th>単価のずれが2倍以上</th></tr></thead>
+    <tbody id="validation"></tbody></table></div>
+  <p>単価のずれは実測・推定の大きい方を小さい方で割った値です。古いモデルでは誤差がさらに大きくなる可能性があります。前線の判定には丸める前の数値を使います。下表のモデル名から AA のページ、推定の区分から補完に使ったベンチマークの掲載先を確認できます。</p>
+  <div class="tw"><table><thead><tr><th>補完した設定</th><th>最大4指標での推定</th><th>3指標での推定</th><th>区分</th></tr></thead>
+    <tbody id="estimates"></tbody></table></div>
+</details>
+<section>
+  <div class="head"><h2 id="limitsTitle">予算と目標を変えてみる</h2></div>
+  <p id="summary"></p>
+  <p id="units" class="small"></p>
+  <div class="charts">
+  <figure><div class="captionLine"><strong id="bestTitle">予算内での最高点</strong><label><span id="limitLabel">予算</span> <input id="budget" type="number" min="0" step="any"></label></div>
+    <div><span class="value" id="best"></span><span class="delta" id="scoreChange"></span></div>
+    <div class="chartName" id="bestName"></div>
+    <svg id="bestHistory" role="group" aria-label="予算内の最高点の推移"></svg></figure>
+  <figure><div class="captionLine"><strong id="minTitle">目標を満たす最小費用</strong><label>目標 <input id="target" type="number" step="any"></label></div>
+    <div><span class="value" id="cheapest"></span><span class="delta" id="costChange"></span></div>
+    <div class="chartName" id="cheapestName"></div>
+    <svg id="costHistory" role="group" aria-label="目標達成の最小費用の推移"></svg></figure>
+  </div>
+  <p class="small" id="trendNote"></p>
+</section>
+<section id="turns">
+  <div class="head"><h2>どのモデルが前線を変えたか</h2></div>
+  <p class="small">日付を選ぶと、その日の前線を確認できます。各設定の初出日はモデルの公開日で代用しています。</p>
+  <div class="tw"><table><thead><tr><th>公開日</th><th style="text-align:left">前線入り</th><th style="text-align:left">前線から外れた設定</th></tr></thead><tbody id="events"></tbody></table></div>
+</section>
+<section>
+  <div class="head"><h2>比較に使った設定と出典</h2></div>
+  <p class="small" id="missing"></p>
+  <div class="tw"><table><thead><tr><th>モデル・推論設定</th><th id="dHead">公開日</th><th id="originHead" hidden>区分</th><th id="mHead"></th><th id="cHead"></th><th>判定</th></tr></thead><tbody id="details"></tbody></table></div>
+  <p class="small" id="pairSource"></p>
+</section>
+<section id="audit">
+  <div class="head"><h2>当時の公表値はどこまで残っているか</h2></div>
+  <p class="small">発表日に両社の数値を確認できた例です。各行は独立した記録で、評価版・課題構成・比較対象が異なります。</p>
+  <div class="tw"><table><thead><tr><th>AA発表日</th><th>評価版</th><th>OpenAI</th><th>Anthropic</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v4-1">2026-06-15</a></td><td>v4.1</td><td>GPT-5.5 xhigh　55点 / $0.99</td><td>Opus 4.8 max　56点 / $1.78</td></tr>
+    <tr><td><a href="https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5">2026-10-27</a></td><td>v5.0</td><td>GPT-6 Astra max　57点 / $6.24</td><td>Opus 5.5 max　58点 / $10.04</td></tr>
+    <tr><td><a href="https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence">2026-12-11</a></td><td>v5.0.2</td><td>GPT-6.3 Astra max　64点 / $6.13</td><td>Fable 5.2 max　65点 / $26.54</td></tr>
+  </tbody></table></div>
+  <p class="small">金額は各版のIntelligence Indexの1タスクあたりの米ドル費用。AAは2026年6月15日にこの指標を導入しました。</p>
+  <div class="note"><span class="lab">データの限界</span>
+  <p>上の再生は、確認日の評価方法を過去に公開されたモデルにも当てはめた比較です。<a href="https://artificialanalysis.ai/models/gpt-5-2">GPT-5.2</a> や <a href="https://artificialanalysis.ai/models/claude-opus-4-5">Claude Opus 4.5</a> は現行版の総合指数とタスク単価が揃いません。旧版の数字で空白を埋めると、採点方法の違いが性能の変化に見えてしまうため、上表の値は別に掲載しています。</p>
+  <p>上の図で実測とした値は、公開ページで個別に確認したものです。両社の全モデルは網羅していません。選外のモデルを含めると前線が変わる可能性があります。</p>
+  <p>旧モデルの総合指数やタスク費用には欠測があります。長期比較用のProgress Indexは全設定と費用の対応を確認できませんでした。HLEとHLE-Diamondは別の評価です。</p></div>
+</section>
+<footer>出典　<a href="https://artificialanalysis.ai/">Artificial Analysis</a>　·　<a href="https://artificialanalysis.ai/methodology/">計測方法</a>　·　<a href="https://artificialanalysis.ai/data-api/docs/reference">API仕様</a><br>
+パレート判定と固定利用量の試算は独自集計です。AAによる評価や推奨を示すものではありません。ローカル閲覧用。</footer>
+</div>
+<div id="tip" role="status"></div>
+<script type="application/json" id="data"><!--DATA--></script>
+<script type="module"><!--CODE--></script>
+</body></html>
