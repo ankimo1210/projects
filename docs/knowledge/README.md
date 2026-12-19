@@ -22,3 +22,4 @@
 - [Claude Code で Fable にレビューを依頼する（2026-11-11）](2026-11-11-fable-review.md) — Opus と同じ引き継ぎ文書を使う Fable 5.2 のレビュー手順と `high` の指定
 - [WSL から Gemini を呼ぶ（2026-12-02）](2026-12-02-gemini-agy-wsl.md) — `agy` の非対話実行、Google ログイン、Bash のエイリアス
 - [数式の多い教科書の英日翻訳とPDF化（2026-12-04）](2026-12-04-technical-book-translation-pdf.md) — OCRの原画照合、式番号を保つ組版、対訳版と日本語読書版の軽量化・検証
+- [Mac のディスク容量の整理（2026-12-19）](2026-12-19-mac-disk-cleanup.md) — 実施結果と解放量・退避したもの・書き換えられた履歴への追従・miniforge 更新で venv が壊れる原因・残りの候補
